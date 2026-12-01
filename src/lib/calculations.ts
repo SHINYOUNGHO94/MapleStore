@@ -141,6 +141,10 @@ export function buildSummary(
         if (isGirlfriendAccount(entry.account_id)) addClaim(entry.account_id, amount, server)
         break
 
+      case 'equipment_sale_my_share':
+        if (isGirlfriendAccount(entry.account_id)) addClaim(entry.account_id, amount, server)
+        break
+
       case 'boss_cost_my':
         s.bossCostFromMyMeso += amount
         s.bossCostByServer[server] += amount

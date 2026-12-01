@@ -62,6 +62,8 @@ export type T = {
     date: string
     type: string
     typeGroupIncome: string
+    saleProceeds: string
+    saleMyShare: string
     typeGroupCost: string
     typeGroupSettle: string
     account: string
@@ -283,6 +285,7 @@ const KO: T = {
   tabs: { home: '홈', add: '입력', transfer: '서버 이전', cash: '현금', lostark: 'LostArk', ledger: '장부', settings: '설정' },
   entryTypes: {
     boss_income: '보스 수익',
+    equipment_sale_my_share: '장비 판매 정산',
     girlfriend_income: '구버전 수입 기록',
     boss_cost_my: '오빠 돈 사용',
     boss_cost_girlfriend: '아야짱에게 빌린 돈',
@@ -347,6 +350,8 @@ const KO: T = {
     date: '날짜',
     type: '종류',
     typeGroupIncome: '오빠 돈 증가',
+    saleProceeds: '실제로 받은 판매 메소',
+    saleMyShare: '내 몫',
     typeGroupCost: '사용/빌림',
     typeGroupSettle: '정산',
     account: '통장',
@@ -569,6 +574,7 @@ const JA: T = {
   tabs: { home: 'ホーム', add: '入力', transfer: 'サーバー移動', cash: '現金', lostark: 'LostArk', ledger: '帳簿', settings: '設定' },
   entryTypes: {
     boss_income: 'ボス収益',
+    equipment_sale_my_share: '装備売却の精算',
     girlfriend_income: '旧バージョン収入記録',
     boss_cost_my: '오빠のお金を使用',
     boss_cost_girlfriend: '아야짱から借りたお金',
@@ -668,6 +674,8 @@ const JA: T = {
     date: '日付',
     type: '種類',
     typeGroupIncome: '오빠のお金増加',
+    saleProceeds: '売却で受け取ったメル',
+    saleMyShare: '自分の取り分',
     typeGroupCost: '使用/借入',
     typeGroupSettle: '精算',
     account: '口座',

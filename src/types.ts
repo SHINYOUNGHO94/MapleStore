@@ -1,5 +1,6 @@
 export type EntryType =
   | 'boss_income'
+  | 'equipment_sale_my_share'
   | 'girlfriend_income'
   | 'boss_cost_my'
   | 'boss_cost_girlfriend'

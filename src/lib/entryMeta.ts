@@ -9,6 +9,7 @@ export type EntryMeta = {
 
 export const ENTRY_METAS: EntryMeta[] = [
   { value: 'boss_income',          tone: 'income'  },
+  { value: 'equipment_sale_my_share', tone: 'income' },
   { value: 'boss_cost_my',         tone: 'cost'    },
   { value: 'boss_cost_girlfriend', tone: 'debt'    },
   { value: 'girlfriend_contribution', tone: 'support' },

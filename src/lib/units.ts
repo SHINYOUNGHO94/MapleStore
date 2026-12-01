@@ -5,6 +5,10 @@ export function floorToMan(amount_meso: number): number {
   return Math.trunc(Number(amount_meso) / MAN) * MAN
 }
 
+export function equipmentSaleMyShare(saleMeso: number): number {
+  return floorToMan(saleMeso * 2 / 3)
+}
+
 export function toMeso(eok: string, man: string): number {
   const eokNum = Number(eok.replaceAll(',', '')) || 0
   const manNum = Number(man.replaceAll(',', '')) || 0

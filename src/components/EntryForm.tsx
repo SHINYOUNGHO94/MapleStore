@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Save, X } from 'lucide-react'
 import { getSettlementInfo, todayInputValue, type Summary } from '../lib/calculations'
-import { floorToMan, fromMeso, toMeso } from '../lib/units'
+import { equipmentSaleMyShare, floorToMan, fromMeso, toMeso } from '../lib/units'
 import BossPicker from './BossPicker'
 import GoldAmountFields from './GoldAmountFields'
 import ItemPicker from './ItemPicker'
@@ -33,7 +33,7 @@ type TypeGroup = {
 }
 
 const TYPE_GROUPS: TypeGroup[] = [
-  { labelKey: 'typeGroupIncome', tone: 'income', types: ['boss_income'] },
+  { labelKey: 'typeGroupIncome', tone: 'income', types: ['boss_income', 'equipment_sale_my_share'] },
   { labelKey: 'typeGroupCost', tone: 'debt', types: ['boss_cost_my', 'boss_cost_girlfriend'] },
   { labelKey: 'typeGroupSettle', tone: 'neutral', types: ['repay_girlfriend', 'withdraw_my_share', 'adjustment'] },
 ]
@@ -110,12 +110,16 @@ export default function EntryForm({ t, accounts, initialEntry, serverFilter = 'a
   const isBorrowedCost = form.entry_type === 'boss_cost_girlfriend'
   const showBalanceCalc = isBorrowedCost
   const isBossIncome = form.entry_type === 'boss_income'
+  const isEquipmentSale = form.entry_type === 'equipment_sale_my_share'
+  const splitEquipmentSale = isEquipmentSale && initialEntry?.entry_type !== 'equipment_sale_my_share'
+  const enteredAmount = toMeso(form.amountEok, form.amountMan)
+  const savedAmount = splitEquipmentSale ? equipmentSaleMyShare(enteredAmount) : enteredAmount
   const showBossPicker = isBossIncome && !initialEntry && bossMode === 'preset' && Boolean(onSaveMany)
   const showCostModes = isBorrowedCost && !initialEntry && Boolean(onSaveMany)
   const showItemPicker = showCostModes && costMode === 'items' && Boolean(onSaveMany)
   const showPresetPicker = showBossPicker || showItemPicker
   const showBossNameField = form.entry_type === 'boss_income'
-  const showItemNameField = form.entry_type === 'boss_cost_my' || isBorrowedCost || form.entry_type === 'girlfriend_contribution'
+  const showItemNameField = isEquipmentSale || form.entry_type === 'boss_cost_my' || isBorrowedCost || form.entry_type === 'girlfriend_contribution'
   const isRepay = form.entry_type === 'repay_girlfriend'
   const isWithdraw = form.entry_type === 'withdraw_my_share'
   const settlement = summary ? getSettlementInfo(summary, form.account_id, form.server) : null
@@ -181,8 +185,8 @@ export default function EntryForm({ t, accounts, initialEntry, serverFilter = 'a
     e.preventDefault()
     if (showPresetPicker) return
     setError('')
-    const amount_meso = toMeso(form.amountEok, form.amountMan)
-    if (amount_meso <= 0) {
+    const amount_meso = savedAmount
+    if (!Number.isSafeInteger(amount_meso) || amount_meso <= 0) {
       setError(t.form.amountError)
       return
     }
@@ -377,7 +381,7 @@ export default function EntryForm({ t, accounts, initialEntry, serverFilter = 'a
           )}
 
           <div className="field">
-            <span>{t.form.amount}</span>
+            <span>{splitEquipmentSale ? t.form.saleProceeds : isEquipmentSale ? t.form.saleMyShare : t.form.amount}</span>
             <GoldAmountFields
               t={t}
               eok={form.amountEok}
@@ -385,6 +389,7 @@ export default function EntryForm({ t, accounts, initialEntry, serverFilter = 'a
               onEokChange={setAmountEok}
               onManChange={setAmountMan}
             />
+            {splitEquipmentSale && <p className="field-hint">{t.form.saleMyShare}: {formatShare(savedAmount, t)}</p>}
             {isBorrowedCost && !initialEntry && onSaveMany && (
               <div className="share-cost-panel">
                 <button className="icon-text-button" type="button" onClick={handleApplyShare}>

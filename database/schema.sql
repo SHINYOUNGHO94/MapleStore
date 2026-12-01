@@ -14,6 +14,7 @@ create table if not exists public.ledger_entries (
   entry_type text not null check (
     entry_type in (
       'boss_income',
+      'equipment_sale_my_share',
       'girlfriend_income',
       'boss_cost_my',
       'boss_cost_girlfriend',

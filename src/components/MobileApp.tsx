@@ -15,7 +15,7 @@ import { getSettlementInfo, todayInputValue, type Summary } from '../lib/calcula
 import type { CashSummary } from '../lib/financeCalculations'
 import { formatCash } from '../lib/format'
 import { formatMesoT, type Lang, type T } from '../lib/i18n'
-import { fromMeso, toMeso } from '../lib/units'
+import { equipmentSaleMyShare, fromMeso, toMeso } from '../lib/units'
 import type {
   Account,
   CashCurrency,
@@ -298,7 +298,11 @@ function MobileGoldForm({
   const [error, setError] = useState('')
   const selectedSettlement = getSettlementInfo(summary, accountId, server)
   const fmt = (value: number) => formatMesoT(value, t.units)
-  const types: EntryType[] = ['boss_income', 'boss_cost_girlfriend', 'boss_cost_my', 'repay_girlfriend', 'withdraw_my_share']
+  const types: EntryType[] = ['boss_income', 'equipment_sale_my_share', 'boss_cost_girlfriend', 'boss_cost_my', 'repay_girlfriend', 'withdraw_my_share']
+  const isEquipmentSale = type === 'equipment_sale_my_share'
+  const hasEntryName = type === 'boss_income' || isEquipmentSale
+  const enteredAmount = toMeso(eok, man)
+  const amount = isEquipmentSale ? equipmentSaleMyShare(enteredAmount) : enteredAmount
 
   function fillSettlement(kind: 'repay' | 'withdraw') {
     const amount = kind === 'repay' ? selectedSettlement.repayable : selectedSettlement.withdrawable
@@ -314,8 +318,7 @@ function MobileGoldForm({
 
   async function submit(event: React.FormEvent) {
     event.preventDefault()
-    const amount = toMeso(eok, man)
-    if (amount <= 0) {
+    if (!Number.isSafeInteger(amount) || amount <= 0) {
       setError(t.form.amountError)
       return
     }
@@ -329,8 +332,8 @@ function MobileGoldForm({
       entry_type: type,
       account_id: accountId,
       amount_meso: amount,
-      boss_name: type === 'boss_income' ? memo.trim() || null : null,
-      memo: type === 'boss_income' ? null : memo.trim() || null,
+      boss_name: hasEntryName ? memo.trim() || null : null,
+      memo: hasEntryName ? null : memo.trim() || null,
     })
     setEok('')
     setMan('')
@@ -396,16 +399,17 @@ function MobileGoldForm({
       )}
 
       <div>
-        <span>{t.form.amount}</span>
+        <span>{isEquipmentSale ? t.form.saleProceeds : t.form.amount}</span>
         <div className="mobile-amount-grid">
           <input inputMode="numeric" type="number" min="0" placeholder={t.units.eok} value={eok} onChange={event => setEok(event.target.value)} />
           <input inputMode="numeric" type="number" min="0" placeholder={t.units.man} value={man} onChange={event => setMan(event.target.value)} />
         </div>
+        {isEquipmentSale && <p className="field-hint">{t.form.saleMyShare}: {fmt(amount)}</p>}
       </div>
 
       <label>
-        <span>{type === 'boss_income' ? t.form.boss : t.form.memo}</span>
-        <input value={memo} placeholder={type === 'boss_income' ? t.form.bossPlaceholder : t.form.memoPlaceholder} onChange={event => setMemo(event.target.value)} />
+        <span>{isEquipmentSale ? t.form.itemName : type === 'boss_income' ? t.form.boss : t.form.memo}</span>
+        <input value={memo} placeholder={isEquipmentSale ? t.form.itemNamePlaceholder : type === 'boss_income' ? t.form.bossPlaceholder : t.form.memoPlaceholder} onChange={event => setMemo(event.target.value)} />
       </label>
 
       <button className="mobile-primary" type="submit" disabled={saving}>
