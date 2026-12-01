@@ -4137,6 +4137,15 @@ textarea:focus {
   gap: 8px;
 }
 
+.mobile-form .mobile-auction-fee {
+  flex-direction: row;
+}
+
+.mobile-form .mobile-auction-fee input {
+  min-height: 0;
+  padding: 0;
+}
+
 .mobile-form span {
   color: #7d5f68;
   font-size: 0.82rem;

@@ -63,6 +63,8 @@ export type T = {
     type: string
     typeGroupIncome: string
     saleProceeds: string
+    salePrice: string
+    saleAuctionFee: string
     saleMyShare: string
     typeGroupCost: string
     typeGroupSettle: string
@@ -351,6 +353,8 @@ const KO: T = {
     type: '종류',
     typeGroupIncome: '오빠 돈 증가',
     saleProceeds: '실제로 받은 판매 메소',
+    salePrice: '경매장 판매가',
+    saleAuctionFee: '경매장 수수료 5% 차감',
     saleMyShare: '내 몫',
     typeGroupCost: '사용/빌림',
     typeGroupSettle: '정산',
@@ -675,6 +679,8 @@ const JA: T = {
     type: '種類',
     typeGroupIncome: '오빠のお金増加',
     saleProceeds: '売却で受け取ったメル',
+    salePrice: 'オークションの売却価格',
+    saleAuctionFee: 'オークション手数料5％を差し引く',
     saleMyShare: '自分の取り分',
     typeGroupCost: '使用/借入',
     typeGroupSettle: '精算',

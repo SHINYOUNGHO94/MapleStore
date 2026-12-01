@@ -5,8 +5,9 @@ export function floorToMan(amount_meso: number): number {
   return Math.trunc(Number(amount_meso) / MAN) * MAN
 }
 
-export function equipmentSaleMyShare(saleMeso: number): number {
-  return floorToMan(saleMeso * 2 / 3)
+export function equipmentSaleSettlement(saleMeso: number, deductAuctionFee: boolean) {
+  const received = deductAuctionFee ? Math.floor(saleMeso * 0.95) : saleMeso
+  return { received, myShare: floorToMan(received * 2 / 3) }
 }
 
 export function toMeso(eok: string, man: string): number {

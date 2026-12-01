@@ -15,7 +15,7 @@ import { getSettlementInfo, todayInputValue, type Summary } from '../lib/calcula
 import type { CashSummary } from '../lib/financeCalculations'
 import { formatCash } from '../lib/format'
 import { formatMesoT, type Lang, type T } from '../lib/i18n'
-import { equipmentSaleMyShare, fromMeso, toMeso } from '../lib/units'
+import { equipmentSaleSettlement, fromMeso, toMeso } from '../lib/units'
 import type {
   Account,
   CashCurrency,
@@ -291,6 +291,7 @@ function MobileGoldForm({
   const [date, setDate] = useState(todayInputValue())
   const [server, setServer] = useState<MapleServer>(serverFilter === 'all' ? DEFAULT_MAPLE_SERVER : serverFilter)
   const [type, setType] = useState<EntryType>('boss_income')
+  const [deductAuctionFee, setDeductAuctionFee] = useState(false)
   const [accountId, setAccountId] = useState(fallbackAccount?.id ?? '')
   const [eok, setEok] = useState('')
   const [man, setMan] = useState('')
@@ -302,7 +303,8 @@ function MobileGoldForm({
   const isEquipmentSale = type === 'equipment_sale_my_share'
   const hasEntryName = type === 'boss_income' || isEquipmentSale
   const enteredAmount = toMeso(eok, man)
-  const amount = isEquipmentSale ? equipmentSaleMyShare(enteredAmount) : enteredAmount
+  const sale = equipmentSaleSettlement(enteredAmount, deductAuctionFee)
+  const amount = isEquipmentSale ? sale.myShare : enteredAmount
 
   function fillSettlement(kind: 'repay' | 'withdraw') {
     const amount = kind === 'repay' ? selectedSettlement.repayable : selectedSettlement.withdrawable
@@ -399,12 +401,21 @@ function MobileGoldForm({
       )}
 
       <div>
-        <span>{isEquipmentSale ? t.form.saleProceeds : t.form.amount}</span>
+        <span>{isEquipmentSale ? (deductAuctionFee ? t.form.salePrice : t.form.saleProceeds) : t.form.amount}</span>
         <div className="mobile-amount-grid">
           <input inputMode="numeric" type="number" min="0" placeholder={t.units.eok} value={eok} onChange={event => setEok(event.target.value)} />
           <input inputMode="numeric" type="number" min="0" placeholder={t.units.man} value={man} onChange={event => setMan(event.target.value)} />
         </div>
-        {isEquipmentSale && <p className="field-hint">{t.form.saleMyShare}: {fmt(amount)}</p>}
+        {isEquipmentSale && (
+          <>
+            <label className="account-mine-check mobile-auction-fee">
+              <input type="checkbox" checked={deductAuctionFee} onChange={event => setDeductAuctionFee(event.target.checked)} />
+              {t.form.saleAuctionFee}
+            </label>
+            {deductAuctionFee && <p className="field-hint">{t.form.saleProceeds}: {fmt(sale.received)}</p>}
+            <p className="field-hint">{t.form.saleMyShare}: {fmt(amount)}</p>
+          </>
+        )}
       </div>
 
       <label>

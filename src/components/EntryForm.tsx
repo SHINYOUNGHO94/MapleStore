@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Save, X } from 'lucide-react'
 import { getSettlementInfo, todayInputValue, type Summary } from '../lib/calculations'
-import { equipmentSaleMyShare, floorToMan, fromMeso, toMeso } from '../lib/units'
+import { equipmentSaleSettlement, floorToMan, fromMeso, toMeso } from '../lib/units'
 import BossPicker from './BossPicker'
 import GoldAmountFields from './GoldAmountFields'
 import ItemPicker from './ItemPicker'
@@ -94,6 +94,7 @@ export default function EntryForm({ t, accounts, initialEntry, serverFilter = 'a
   const [bossMode, setBossMode] = useState<'preset' | 'manual'>('preset')
   const [costMode, setCostMode] = useState<'items' | 'manual'>('items')
   const [shareSplit, setShareSplit] = useState<ShareSplit | null>(null)
+  const [deductAuctionFee, setDeductAuctionFee] = useState(false)
 
   useEffect(() => {
     setForm(buildInitialForm(accounts, initialEntry, serverFilter))
@@ -105,6 +106,7 @@ export default function EntryForm({ t, accounts, initialEntry, serverFilter = 'a
     setCalcError('')
     setCostMode('items')
     setShareSplit(null)
+    setDeductAuctionFee(false)
   }, [initialEntry, accounts, serverFilter])
 
   const isBorrowedCost = form.entry_type === 'boss_cost_girlfriend'
@@ -113,7 +115,8 @@ export default function EntryForm({ t, accounts, initialEntry, serverFilter = 'a
   const isEquipmentSale = form.entry_type === 'equipment_sale_my_share'
   const splitEquipmentSale = isEquipmentSale && initialEntry?.entry_type !== 'equipment_sale_my_share'
   const enteredAmount = toMeso(form.amountEok, form.amountMan)
-  const savedAmount = splitEquipmentSale ? equipmentSaleMyShare(enteredAmount) : enteredAmount
+  const sale = equipmentSaleSettlement(enteredAmount, deductAuctionFee)
+  const savedAmount = splitEquipmentSale ? sale.myShare : enteredAmount
   const showBossPicker = isBossIncome && !initialEntry && bossMode === 'preset' && Boolean(onSaveMany)
   const showCostModes = isBorrowedCost && !initialEntry && Boolean(onSaveMany)
   const showItemPicker = showCostModes && costMode === 'items' && Boolean(onSaveMany)
@@ -381,7 +384,7 @@ export default function EntryForm({ t, accounts, initialEntry, serverFilter = 'a
           )}
 
           <div className="field">
-            <span>{splitEquipmentSale ? t.form.saleProceeds : isEquipmentSale ? t.form.saleMyShare : t.form.amount}</span>
+            <span>{splitEquipmentSale ? (deductAuctionFee ? t.form.salePrice : t.form.saleProceeds) : isEquipmentSale ? t.form.saleMyShare : t.form.amount}</span>
             <GoldAmountFields
               t={t}
               eok={form.amountEok}
@@ -389,7 +392,16 @@ export default function EntryForm({ t, accounts, initialEntry, serverFilter = 'a
               onEokChange={setAmountEok}
               onManChange={setAmountMan}
             />
-            {splitEquipmentSale && <p className="field-hint">{t.form.saleMyShare}: {formatShare(savedAmount, t)}</p>}
+            {splitEquipmentSale && (
+              <>
+                <label className="account-mine-check">
+                  <input type="checkbox" checked={deductAuctionFee} onChange={event => setDeductAuctionFee(event.target.checked)} />
+                  {t.form.saleAuctionFee}
+                </label>
+                {deductAuctionFee && <p className="field-hint">{t.form.saleProceeds}: {formatShare(sale.received, t)}</p>}
+                <p className="field-hint">{t.form.saleMyShare}: {formatShare(savedAmount, t)}</p>
+              </>
+            )}
             {isBorrowedCost && !initialEntry && onSaveMany && (
               <div className="share-cost-panel">
                 <button className="icon-text-button" type="button" onClick={handleApplyShare}>
