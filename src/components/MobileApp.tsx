@@ -32,9 +32,10 @@ import type {
 } from '../types'
 import { CHALLENGERS_ENABLED, DEFAULT_MAPLE_SERVER, getMapleServerLabel, MAPLE_SERVERS } from '../lib/mapleServers'
 
-type MobileTab = 'jobs' | 'home' | 'gold' | 'cash' | 'records'
+type MobileTab = 'jobs' | 'home' | 'gold' | 'cash' | 'records' | 'transfer'
 
 type Props = {
+  transferPanel: React.ReactNode
   t: T
   lang: Lang
   fullSummary: Summary
@@ -54,6 +55,7 @@ type Props = {
 }
 
 export default function MobileApp({
+  transferPanel,
   t,
   lang,
   fullSummary,
@@ -95,6 +97,7 @@ export default function MobileApp({
       {status && <div className="mobile-status">{status}</div>}
 
       <section className="mobile-content">
+        {tab === 'transfer' && transferPanel}
         {tab === 'jobs' && <JobApplicationsPanel t={t} />}
         {tab === 'home' && (
           <MobileHome
@@ -110,6 +113,9 @@ export default function MobileApp({
             entries={entries}
             onQuickAdd={() => setTab('gold')}
           />
+        )}
+        {tab === 'gold' && CHALLENGERS_ENABLED && (
+          <button className="mobile-primary" type="button" onClick={() => setTab('transfer')}>{t.tabs.transfer}</button>
         )}
         {tab === 'gold' && (
           <MobileGoldForm
@@ -143,7 +149,7 @@ export default function MobileApp({
 
       <nav className="mobile-nav" aria-label="mobile app nav">
         <MobileNavButton active={tab === 'home'} icon={<Home size={19} />} label={t.tabs.home} onClick={() => setTab('home')} />
-        <MobileNavButton active={tab === 'gold'} icon={<Plus size={19} />} label={t.tabs.add} onClick={() => setTab('gold')} />
+        <MobileNavButton active={tab === 'gold' || tab === 'transfer'} icon={<Plus size={19} />} label={t.tabs.add} onClick={() => setTab('gold')} />
         <MobileNavButton active={tab === 'cash'} icon={<CircleDollarSign size={19} />} label={t.tabs.cash} onClick={() => setTab('cash')} />
         <MobileNavButton active={tab === 'records'} icon={<BookOpen size={19} />} label={t.tabs.ledger} onClick={() => setTab('records')} />
         <MobileNavButton active={tab === 'jobs'} icon={<BriefcaseBusiness size={19} />} label={t.jobs.title} onClick={() => setTab('jobs')} />
@@ -604,7 +610,7 @@ function MobileRecords({
       date: entry.occurred_on,
       label: t.entryTypes[entry.entry_type] ?? entry.entry_type,
       value: formatMesoT(Number(entry.amount_meso), t.units),
-      sub: entry.memo || entry.boss_name || 'Maple',
+      sub: [getMapleServerLabel(t, entry.server), entry.memo || entry.boss_name].filter(Boolean).join(' · '),
       createdAt: entry.created_at,
     })),
     ...cashEntries.slice(0, 12).map(entry => ({

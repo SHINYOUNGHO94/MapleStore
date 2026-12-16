@@ -137,6 +137,7 @@ export type T = {
     fee: string
     received: string
     oppaAmount: string
+    shareHint: string
     oppaFee: string
     oppaReceived: string
     save: string
@@ -427,6 +428,7 @@ const KO: T = {
     fee: '수수료',
     received: '도착 골드',
     oppaAmount: '오빠 지분',
+    shareHint: '비워 두면 전액이 오빠 지분입니다. 아야짱 돈만 옮길 때는 0을 입력하세요.',
     oppaFee: '오빠 수수료',
     oppaReceived: '오빠 도착 골드',
     save: '이전 기록 추가',
@@ -434,7 +436,7 @@ const KO: T = {
     noRecord: '서버 이전 기록이 없습니다.',
     sameError: '출발 서버와 도착 서버가 같습니다.',
     amountError: '이전할 골드를 입력하세요.',
-    oppaAmountError: '오빠 지분은 이전할 골드보다 클 수 없습니다.',
+    oppaAmountError: '오빠 지분은 0부터 이전할 금액까지 숫자로 입력하세요.',
     feeRate: '수수료 1%',
     loss: '손실',
     transferLedger: '서버 이전 장부',
@@ -753,6 +755,7 @@ const JA: T = {
     fee: '手数料',
     received: '到着ゴールド',
     oppaAmount: '오빠持分',
+    shareHint: '空欄なら全額が오빠の持分です。아야짱のお金だけを移す場合は0を入力してください。',
     oppaFee: '오빠手数料',
     oppaReceived: '오빠到着ゴールド',
     save: '移動記録を追加',
@@ -760,7 +763,7 @@ const JA: T = {
     noRecord: 'サーバー移動記録がありません。',
     sameError: '出発サーバーと到着サーバーが同じです。',
     amountError: '移動するゴールドを入力してください。',
-    oppaAmountError: '오빠持分は移動するゴールドより大きくできません。',
+    oppaAmountError: '오빠の持分は0から移動額までの数値で入力してください。',
     feeRate: '手数料1%',
     loss: '損失',
     transferLedger: 'サーバー移動帳簿',

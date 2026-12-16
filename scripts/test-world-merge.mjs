@@ -6,6 +6,8 @@ import { pathToFileURL } from 'node:url'
 import ts from 'typescript'
 
 const dir = await fs.mkdtemp(path.join(os.tmpdir(), 'maplestore-merge-'))
+const originalNow = Date.now
+const opening = Date.parse('2026-12-17T00:00:00+09:00')
 try {
   for (const name of ['units', 'mapleServers', 'calculations']) {
     const source = await fs.readFile(new URL(`../src/lib/${name}.ts`, import.meta.url), 'utf8')
@@ -13,9 +15,13 @@ try {
       .replace(/from '(\.\/[^']+)'/g, "from '$1.mjs'")
     await fs.writeFile(path.join(dir, `${name}.mjs`), js)
   }
+  Date.now = () => opening - 1
+  const closed = await import(pathToFileURL(path.join(dir, 'mapleServers.mjs')) + '?closed')
+  assert.deepEqual(closed.MAPLE_SERVERS, ['scania'])
+  Date.now = () => opening
   const { buildSummary } = await import(pathToFileURL(path.join(dir, 'calculations.mjs')))
   const worlds = await import(pathToFileURL(path.join(dir, 'mapleServers.mjs')))
-  assert.deepEqual(worlds.MAPLE_SERVERS, ['scania'])
+  assert.deepEqual(worlds.MAPLE_SERVERS, ['scania', 'challengers'])
   const created_at = '2026-09-01T00:00:00Z'
   const entry = (server, entry_type, amount_meso) => ({ server, entry_type, amount_meso, account_id: 'aya', occurred_on: '2026-09-15', created_at })
   const entries = [entry('scania', 'boss_income', 1_000_000_000), entry('challengers', 'boss_income', 600_000_000), entry('challengers', 'boss_cost_girlfriend', 200_000_000), entry('scania', 'repay_girlfriend', 50_000_000), entry('challengers', 'withdraw_my_share', 100_000_000)]
@@ -32,13 +38,18 @@ try {
     assert.equal(summary.debtByServer.challengers, 0)
   }
   assert.equal(JSON.stringify({ entries, transfers }), before, 'source records remain intact')
-  const js = await fs.readFile(path.join(dir, 'mapleServers.mjs'), 'utf8')
-  await fs.writeFile(path.join(dir, 'reopened.mjs'), js.replace('CHALLENGERS_ENABLED = false', 'CHALLENGERS_ENABLED = true'))
-  const reopened = await import(pathToFileURL(path.join(dir, 'reopened.mjs')))
-  assert.equal(reopened.getEffectiveMapleServer('challengers', created_at), 'scania')
-  assert.equal(reopened.getEffectiveMapleServer('challengers', '2027-01-01T00:00:00Z'), 'challengers')
-  assert.equal(reopened.getEffectiveMapleServer('challengers'), 'scania')
+  const start = new Date(opening).toISOString()
+  assert.equal(worlds.getEffectiveMapleServer('challengers', new Date(opening - 1).toISOString()), 'scania')
+  assert.equal(worlds.getEffectiveMapleServer('challengers', start), 'challengers')
+  assert.equal(worlds.getEffectiveMapleServer('challengers'), 'scania')
+  const fresh = transfers.map(row => ({ ...row, created_at: start }))
+  const income = { ...entry('challengers', 'boss_income', 300_000_000), created_at: start }
+  const mixed = buildSummary([...entries, income], [], 4, [...transfers, ...fresh])
+  assert.deepEqual(mixed.myClaimByServer, { scania: 1_545_000_000, challengers: 199_000_000 })
+  assert.deepEqual(mixed.transferFeeByServer, { scania: 4_000_000, challengers: 2_000_000 })
+  assert.equal(mixed.myClaimOnGirlfriendAccount, 1_744_000_000)
   console.log('PASS: merged claims, debt, both transfer directions, fees, original records, and season reopening')
 } finally {
+  Date.now = originalNow
   await fs.rm(dir, { recursive: true, force: true })
 }

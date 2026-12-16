@@ -226,8 +226,10 @@ export default function App() {
     try {
       await addTransfer(draft)
       showToast(t.toast.saved)
+      return true
     } catch (e) {
       showToast(e instanceof Error ? e.message : t.toast.saveError)
+      return false
     } finally {
       setSaving(false)
     }
@@ -326,9 +328,21 @@ export default function App() {
     }
   }
 
+  const transferPanel = CHALLENGERS_ENABLED && (
+    <ServerTransferPanel
+      t={t}
+      entries={transferEntries}
+      loading={transferLoading}
+      saving={saving}
+      onSave={handleAddTransfer}
+      onDelete={id => void handleDeleteTransfer(id)}
+    />
+  )
+
   if (mobileMode) {
     return (
       <MobileApp
+        transferPanel={transferPanel}
         t={t}
         lang={lang}
         fullSummary={fullSummary}
@@ -474,16 +488,7 @@ export default function App() {
               onSaveMany={drafts => handleAddMany(drafts)}
             />
           )}
-          {activeTab === 'transfer' && (
-            <ServerTransferPanel
-              t={t}
-              entries={transferEntries}
-              loading={transferLoading}
-              saving={saving}
-              onSave={draft => handleAddTransfer(draft)}
-              onDelete={id => void handleDeleteTransfer(id)}
-            />
-          )}
+          {activeTab === 'transfer' && transferPanel}
           {activeTab === 'cash' && (
             <CashBankPanel
               t={t}

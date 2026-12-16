@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react'
 import { ArrowRightLeft, Plus, Trash2 } from 'lucide-react'
 import { todayInputValue } from '../lib/calculations'
 import { formatMesoT, type T } from '../lib/i18n'
-import { getMapleServerLabel, MAPLE_SERVERS } from '../lib/mapleServers'
+import { getEffectiveMapleServer, getMapleServerLabel, MAPLE_SERVERS } from '../lib/mapleServers'
 import { floorToMan, toMeso } from '../lib/units'
 import type { MapleServer, ServerTransfer, ServerTransferDraft } from '../types'
 import GoldAmountFields from './GoldAmountFields'
@@ -12,7 +12,7 @@ type Props = {
   entries: ServerTransfer[]
   loading: boolean
   saving: boolean
-  onSave: (draft: ServerTransferDraft) => Promise<void> | void
+  onSave: (draft: ServerTransferDraft) => Promise<boolean>
   onDelete: (id: string) => void
 }
 
@@ -26,9 +26,9 @@ export default function ServerTransferPanel({ t, entries, loading, saving, onSav
   const [oppaAmountMan, setOppaAmountMan] = useState('')
   const [memo, setMemo] = useState('')
   const [error, setError] = useState('')
-  const amount = toMeso(amountEok, amountMan)
-  const rawOppaAmount = toMeso(oppaAmountEok, oppaAmountMan)
-  const oppaAmount = rawOppaAmount > 0 ? rawOppaAmount : amount
+  const amount = floorToMan(toMeso(amountEok, amountMan))
+  const hasShare = Boolean(oppaAmountEok.trim() || oppaAmountMan.trim())
+  const oppaAmount = hasShare ? floorToMan(toMeso(oppaAmountEok, oppaAmountMan)) : amount
   const fee = floorToMan(amount * 0.01)
   const received = Math.max(0, amount - fee)
   const oppaFee = floorToMan(oppaAmount * 0.01)
@@ -37,6 +37,7 @@ export default function ServerTransferPanel({ t, entries, loading, saving, onSav
   const recentEntries = entries.slice(0, 10)
 
   const totals = useMemo(() => entries.reduce((acc, entry) => {
+    if (getEffectiveMapleServer(entry.from_server, entry.created_at) === getEffectiveMapleServer(entry.to_server, entry.created_at)) return acc
     acc.amount += Number(entry.amount_meso) || 0
     acc.fee += Number(entry.fee_meso) || 0
     acc.received += Number(entry.received_meso) || 0
@@ -57,17 +58,18 @@ export default function ServerTransferPanel({ t, entries, loading, saving, onSav
       setError(t.server.sameError)
       return
     }
-    if (amount <= 0) {
+    const validPart = (part: string) => !part.trim() || /^([0-9]+|[0-9]{1,3}(,[0-9]{3})+)(\.[0-9]+)?$/.test(part.trim())
+    if (![amountEok, amountMan].every(validPart) || !Number.isSafeInteger(amount) || amount <= 0) {
       setError(t.server.amountError)
       return
     }
-    if (oppaAmount > amount) {
+    if (![oppaAmountEok, oppaAmountMan].every(validPart) || oppaAmount > amount) {
       setError(t.server.oppaAmountError)
       return
     }
 
     setError('')
-    await onSave({
+    const saved = await onSave({
       occurred_on: occurredOn,
       from_server: fromServer,
       to_server: toServer,
@@ -79,6 +81,7 @@ export default function ServerTransferPanel({ t, entries, loading, saving, onSav
       oppa_received_meso: oppaReceived,
       memo: memo.trim() || null,
     })
+    if (!saved) return
     setAmountEok('')
     setAmountMan('')
     setOppaAmountEok('')
@@ -148,6 +151,7 @@ export default function ServerTransferPanel({ t, entries, loading, saving, onSav
 
           <div className="field">
             <span>{t.server.oppaAmount}</span>
+            <small className="field-hint">{t.server.shareHint}</small>
             <GoldAmountFields
               t={t}
               eok={oppaAmountEok}
