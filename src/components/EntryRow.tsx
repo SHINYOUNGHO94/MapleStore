@@ -1,5 +1,6 @@
 import { Pencil, Trash2 } from 'lucide-react'
 import { getEntryMeta } from '../lib/entryMeta'
+import { ledgerLabel, ledgerNote } from '../lib/ledgerDisplay'
 import { formatMesoT } from '../lib/i18n'
 import type { T } from '../lib/i18n'
 import type { LedgerEntry } from '../types'
@@ -15,7 +16,7 @@ type Props = {
 
 export function EntryRow({ t, entry, accountNames, onEdit, onDelete }: Props) {
   const meta = getEntryMeta(entry.entry_type)
-  const label = t.entryTypes[entry.entry_type] ?? entry.entry_type
+  const label = ledgerLabel(entry, t)
   const accountName = accountNames[entry.account_id]
 
   return (
@@ -29,7 +30,7 @@ export function EntryRow({ t, entry, accountNames, onEdit, onDelete }: Props) {
           {accountName ? ` · ${accountName}` : ''}
           {entry.boss_name ? ` · ${entry.boss_name}` : ''}
         </p>
-        {entry.memo && <p className="memo">{entry.memo}</p>}
+        {entry.memo && <p className="memo">{ledgerNote(entry, t)}</p>}
       </div>
       <div className="entry-actions">
         <button className="icon-button" type="button" onClick={() => onEdit(entry)} title={t.form.editTitle}>

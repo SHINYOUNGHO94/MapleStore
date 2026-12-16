@@ -1,7 +1,35 @@
 import { KO_JOBS, JA_JOBS } from './jobI18n'
 export type Lang = 'ko' | 'ja'
 
+const settlementKo = {
+  preview: '챌린저스 개장 후 새로고침하면 저장할 수 있습니다.',
+  regular: '일반 입력', points: '메포 충전', auction: '월드 경매장 이동',
+  shared: '아야짱 공용계정', private: '내 계정', other: '내 부계정',
+  wallet: '충전 계정', source: '메소 출처', payer: '비용 부담', mine: '오빠', aya: '아야짱', joint: '공동 (오빠 ⅔)',
+  amount: '환전에 쓴 메소', pointsHint: '환전한 메소 전액을 비용으로 잡습니다. 잔여 메포는 충전 계정에 남습니다.',
+  original: '최초 구매 계정', cost: '최초 구매가', paid: '최초 구매비를 이미 정산했어요',
+  seller: '판매 계정', buyer: '구매 계정', price: '경매장 등록가', fee: '판매 수수료',
+  received: '판매 실수령액', total: '원가 + 판매 수수료', delta: '공용계정 내 내 지분 변동',
+  hint: '관세는 메포 충전에서 정산합니다. 내 계정이 대신 낸 금액은 스카니아에서 정산합니다.',
+  same: '판매 계정과 구매 계정을 다르게 선택하세요.', missing: '설정에서 공용계정을 추가하세요.',
+  invalid: '금액을 만 메소 이상, 만 단위로 입력하세요.', item: '장비명', route: '스카니아 → 챌린저스',
+}
+const settlementJa: typeof settlementKo = {
+  preview: 'チャレンジャーズ開始後に再読み込みすると保存できます。',
+  regular: '通常入力', points: 'メイプルポイント購入', auction: 'ワールド間オークション',
+  shared: '아야짱の共用アカウント', private: '自分のアカウント', other: '自分のサブアカウント',
+  wallet: 'チャージ先', source: 'メルの出所', payer: '費用負担', mine: '오빠', aya: '아야짱', joint: '共同 (오빠 ⅔)',
+  amount: '交換に使ったメル', pointsHint: '交換したメルの全額を費用に計上します。残りのポイントはチャージ先で使えます。',
+  original: '最初に購入したアカウント', cost: '最初の購入額', paid: '最初の購入額は精算済み',
+  seller: '出品アカウント', buyer: '購入アカウント', price: '出品価格', fee: '販売手数料',
+  received: '売却手取額', total: '原価＋販売手数料', delta: '共用アカウント内の自分の持分の増減',
+  hint: '関税はポイント購入時に精算します。自分のアカウントの立替分はスカニアで精算します。',
+  same: '出品と購入には別のアカウントを選んでください。', missing: '設定で共用アカウントを追加してください。',
+  invalid: '1万メル以上、万単位で入力してください。', item: '装備名', route: 'スカニア → チャレンジャーズ',
+}
+
 export type T = {
+  settlement: typeof settlementKo
   jobs: typeof KO_JOBS
   header: { eyebrow: string; title: string; brand: string; appTitle: string; cheer: string }
   tabs: { home: string; add: string; transfer: string; cash: string; lostark: string; ledger: string; settings: string }
@@ -284,6 +312,7 @@ export type T = {
 
 const KO: T = {
   jobs: KO_JOBS,
+  settlement: settlementKo,
   header: { eyebrow: 'MapleStore', title: '주간보스 정산장', brand: '아야짱', appTitle: '가계부', cheer: '오늘도\n화이팅!' },
   tabs: { home: '홈', add: '입력', transfer: '서버 이전', cash: '현금', lostark: 'LostArk', ledger: '장부', settings: '설정' },
   entryTypes: {
@@ -576,6 +605,7 @@ const KO: T = {
 const JA: T = {
   ...KO,
   jobs: JA_JOBS,
+  settlement: settlementJa,
   header: { eyebrow: 'MapleStore', title: '週間ボス精算帳', brand: '아야짱', appTitle: '家計簿', cheer: '今日も\nファイト!' },
   tabs: { home: 'ホーム', add: '入力', transfer: 'サーバー移動', cash: '現金', lostark: 'LostArk', ledger: '帳簿', settings: '設定' },
   entryTypes: {

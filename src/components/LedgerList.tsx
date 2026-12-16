@@ -13,6 +13,8 @@ import {
 import { formatCash, formatLostArkGold } from '../lib/format'
 import { formatMesoT, type T } from '../lib/i18n'
 import type { Account, CashEntry, EntryType, LedgerEntry, LostArkEntry, MapleServerFilter, ServerTransfer } from '../types'
+import { matchesWorld } from '../lib/ledgerDisplay'
+import { readSettlement, type Settlement } from '../lib/worldSettlement'
 import { EntryRow } from './EntryRow'
 import FinanceEntryRow from './FinanceEntryRow'
 import { CHALLENGERS_ENABLED, getMapleServerLabel, MAPLE_SERVERS } from '../lib/mapleServers'
@@ -60,14 +62,13 @@ export default function LedgerList({
   const [financePeriod, setFinancePeriod] = useState<FinancePeriod>('week')
   const [cashOwnerFilter, setCashOwnerFilter] = useState<CashOwnerFilter>('all')
   const [cashGameFilter, setCashGameFilter] = useState<CashGameFilter>('all')
-  const [filter, setFilter] = useState<EntryType | 'all'>('all')
+  const [filter, setFilter] = useState<EntryType | Settlement['kind'] | 'all'>('all')
   const accountNames = Object.fromEntries(accounts.map(a => [a.id, a.name]))
 
   const filteredEntries = useMemo(
     () => entries.filter(entry => {
-      const typeMatches = filter === 'all' || entry.entry_type === filter
-      const serverMatches = serverFilter === 'all' || entry.server === serverFilter
-      return typeMatches && serverMatches
+      const typeMatches = filter === 'all' || (readSettlement(entry)?.input.kind ?? entry.entry_type) === filter
+      return typeMatches && matchesWorld(entry, serverFilter)
     }),
     [entries, filter, serverFilter],
   )
@@ -181,6 +182,11 @@ export default function LedgerList({
             <button className={filter === 'all' ? 'selected' : ''} type="button" onClick={() => setFilter('all')}>
               {t.ledger.filterAll}
             </button>
+            {(['points', 'auction'] as const).map(kind => (
+              <button key={kind} className={filter === kind ? 'selected' : ''} type="button" onClick={() => setFilter(kind)}>
+                {t.settlement[kind]}
+              </button>
+            ))}
             {ENTRY_METAS.map(meta => (
               <button
                 key={meta.value}

@@ -15,6 +15,7 @@ import { formatCash } from '../lib/format'
 import { formatMesoT, type T } from '../lib/i18n'
 import type { Account, LedgerEntry, MapleServer, MapleServerFilter } from '../types'
 import { CHALLENGERS_ENABLED, DEFAULT_MAPLE_SERVER, getMapleServerLabel, MAPLE_SERVERS } from '../lib/mapleServers'
+import { ledgerLabel, ledgerNote, matchesWorld } from '../lib/ledgerDisplay'
 
 type Props = {
   t: T
@@ -52,7 +53,7 @@ export default function Dashboard({
   const weekDays = buildWeekDays(entries, weekStart, activeServer)
   const selectedWeekNet = weekDays.reduce((sum, day) => sum + day.income - day.cost, 0)
   const weekEnd = weekDays[weekDays.length - 1]?.date ?? weekStart
-  const displayedRecentEntries = entries.filter(entry => entry.server === activeServer).slice(0, 6)
+  const displayedRecentEntries = entries.filter(entry => matchesWorld(entry, activeServer)).slice(0, 6)
   const claimLabel = girlfriendAccounts.length === 1
     ? `${girlfriendAccounts[0].name} ${t.dashboard.myMoneySuffix}`
     : t.dashboard.myClaimInGfAccount
@@ -188,8 +189,8 @@ export default function Dashboard({
                 onClick={() => onEdit(entry)}
               >
                 <span>{entry.occurred_on}</span>
-                <span className={`ipch-entry-chip ${entry.entry_type}`}>{t.entryTypes[entry.entry_type] ?? entry.entry_type}</span>
-                <span>{entry.memo || entry.boss_name || '-'}</span>
+                <span className={`ipch-entry-chip ${entry.entry_type}`}>{ledgerLabel(entry, t)}</span>
+                <span>{ledgerNote(entry, t) || entry.boss_name || '-'}</span>
                 <strong>{fmt(Number(entry.amount_meso))}</strong>
               </button>
             ))}

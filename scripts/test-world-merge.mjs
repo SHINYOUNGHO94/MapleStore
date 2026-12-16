@@ -9,7 +9,7 @@ const dir = await fs.mkdtemp(path.join(os.tmpdir(), 'maplestore-merge-'))
 const originalNow = Date.now
 const opening = Date.parse('2026-12-17T00:00:00+09:00')
 try {
-  for (const name of ['units', 'mapleServers', 'calculations']) {
+  for (const name of ['units', 'mapleServers', 'worldSettlement', 'calculations']) {
     const source = await fs.readFile(new URL(`../src/lib/${name}.ts`, import.meta.url), 'utf8')
     const js = ts.transpileModule(source, { compilerOptions: { module: ts.ModuleKind.ESNext, target: ts.ScriptTarget.ES2022 } }).outputText
       .replace(/from '(\.\/[^']+)'/g, "from '$1.mjs'")
@@ -48,6 +48,33 @@ try {
   assert.deepEqual(mixed.myClaimByServer, { scania: 1_545_000_000, challengers: 199_000_000 })
   assert.deepEqual(mixed.transferFeeByServer, { scania: 4_000_000, challengers: 2_000_000 })
   assert.equal(mixed.myClaimOnGirlfriendAccount, 1_744_000_000)
+  const { settlementMemo, calculateSettlement } = await import(pathToFileURL(path.join(dir, 'worldSettlement.mjs')))
+  const eok = 100_000_000
+  const auction = {
+    kind: 'auction', original: 'shared', seller: 'shared', buyer: 'private',
+    cost: 50 * eok, price: 70 * eok, feeRate: 5, paid: false, payer: 'mine',
+  }
+  const charge = { kind: 'points', wallet: 'private', payer: 'aya', amount: 7 * eok }
+  const record = (input, server = 'challengers') => ({
+    ...entry(server, 'adjustment', calculateSettlement(input, server).cost),
+    memo: settlementMemo(input, ''), created_at: start,
+  })
+  const trades = [record(auction), record({ ...auction, payer: 'aya' }), record(charge, 'scania')]
+  const settlement = buildSummary(trades, [], 4)
+  assert.deepEqual(settlement.myClaimByServer, { scania: 93.5 * eok, challengers: 0 })
+  assert.equal(settlement.netBossProfit, 0)
+  assert.equal(settlement.debtToGirlfriend, 0)
+  assert.equal(buildSummary([record({ ...auction, paid: true })], [], 4).myClaimByServer.scania, 66.5 * eok)
+  const reverse = record({ ...auction, seller: 'private', buyer: 'shared', paid: true, payer: 'aya' })
+  assert.equal(buildSummary([reverse], [], 4).myClaimByServer.scania, -66.5 * eok)
+  const split = record({ ...auction, seller: 'private', buyer: 'shared', payer: 'joint', feeRate: 3 })
+  const totals = buildSummary([split], [], 4)
+  assert.equal(totals.myClaimByServer.challengers, -4_666_670_000)
+  assert.equal(totals.myClaimOnGirlfriendAccount, -10_263_340_000)
+  const topUp = record({ ...charge, wallet: 'shared', payer: 'mine', amount: 2 * eok })
+  assert.equal(buildSummary([topUp], [], 4).myClaimByServer.challengers, -2 * eok)
+  assert.equal(buildSummary([entry('scania', 'adjustment', eok)], [], 4).manualAdjustment, eok)
+  console.log('PASS: points, auction, reverse sale, shared costs, prior purchases and legacy adjustments')
   console.log('PASS: merged claims, debt, both transfer directions, fees, original records, and season reopening')
 } finally {
   Date.now = originalNow

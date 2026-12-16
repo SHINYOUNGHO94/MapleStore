@@ -1,5 +1,6 @@
 import type { Account, LedgerEntry, MapleServer, MapleServerFilter, ServerTransfer } from '../types'
 import { floorToMan } from './units'
+import { calculateSettlement, readSettlement } from './worldSettlement'
 import { MAPLE_SERVERS, getEffectiveMapleServer } from './mapleServers'
 
 export const DEFAULT_RESET_DAY = 4
@@ -129,6 +130,14 @@ export function buildSummary(
 
   for (const entry of entries) {
     const server = getEffectiveMapleServer(entry.server, entry.created_at)
+    const settlement = readSettlement(entry)
+    if (settlement) {
+      const { delta } = calculateSettlement(settlement.input, server)
+      for (const world of MAPLE_SERVERS) {
+        if (includeServer(world)) addClaim(entry.account_id, delta[world], world)
+      }
+      continue
+    }
     if (!includeServer(server)) continue
     const amount = floorToMan(Number(entry.amount_meso))
     const isThisWeek = entry.occurred_on >= thisWeekStart

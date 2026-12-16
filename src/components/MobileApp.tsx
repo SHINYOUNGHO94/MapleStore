@@ -1,4 +1,6 @@
 import JobApplicationsPanel from './JobApplicationsPanel'
+import { LedgerInput } from './SettlementForm'
+import { ledgerLabel, ledgerNote, matchesWorld } from '../lib/ledgerDisplay'
 import { useMemo, useState } from 'react'
 import {
   BriefcaseBusiness,
@@ -50,6 +52,7 @@ type Props = {
   status: string
   onLangChange: (lang: Lang) => void
   onSaveLedger: (draft: LedgerEntryDraft) => Promise<void>
+  onSaveSettlement: (draft: LedgerEntryDraft) => Promise<void>
   onSaveCash: (draft: CashEntryDraft) => Promise<void>
   onServerFilterChange: (server: MapleServerFilter) => void
 }
@@ -70,6 +73,7 @@ export default function MobileApp({
   status,
   onLangChange,
   onSaveLedger,
+  onSaveSettlement,
   onSaveCash,
   onServerFilterChange,
 }: Props) {
@@ -118,6 +122,7 @@ export default function MobileApp({
           <button className="mobile-primary" type="button" onClick={() => setTab('transfer')}>{t.tabs.transfer}</button>
         )}
         {tab === 'gold' && (
+          <LedgerInput t={t} accounts={accounts} saving={saving} serverFilter={serverFilter} onSave={onSaveSettlement}>
           <MobileGoldForm
             t={t}
             accounts={accounts}
@@ -126,6 +131,7 @@ export default function MobileApp({
             saving={saving}
             onSave={onSaveLedger}
           />
+          </LedgerInput>
         )}
         {tab === 'cash' && (
           <MobileCashForm
@@ -186,7 +192,7 @@ function MobileHome({
   const fmt = (value: number) => formatMesoT(value, t.units)
   const activeServer: MapleServer = serverFilter === 'all' ? DEFAULT_MAPLE_SERVER : serverFilter
   const activeServerName = getMapleServerLabel(t, activeServer)
-  const latest = entries.filter(entry => entry.server === activeServer).slice(0, 4)
+  const latest = entries.filter(entry => matchesWorld(entry, activeServer)).slice(0, 4)
   const thisWeekNet = entries.reduce((sum, entry) => {
     if (entry.server !== activeServer || entry.occurred_on < weekStart) return sum
     const amount = Number(entry.amount_meso) || 0
@@ -266,9 +272,9 @@ function MobileHome({
             {latest.map(entry => (
               <MobileInfoRow
                 key={entry.id}
-                label={t.entryTypes[entry.entry_type] ?? entry.entry_type}
+                label={ledgerLabel(entry, t)}
                 value={fmt(Number(entry.amount_meso))}
-                sub={entry.memo || entry.boss_name || entry.occurred_on}
+                sub={ledgerNote(entry, t) || entry.boss_name || entry.occurred_on}
               />
             ))}
           </div>
@@ -608,9 +614,9 @@ function MobileRecords({
     ...entries.slice(0, 12).map(entry => ({
       id: `ledger-${entry.id}`,
       date: entry.occurred_on,
-      label: t.entryTypes[entry.entry_type] ?? entry.entry_type,
+      label: ledgerLabel(entry, t),
       value: formatMesoT(Number(entry.amount_meso), t.units),
-      sub: [getMapleServerLabel(t, entry.server), entry.memo || entry.boss_name].filter(Boolean).join(' · '),
+      sub: [getMapleServerLabel(t, entry.server), ledgerNote(entry, t) || entry.boss_name].filter(Boolean).join(' · '),
       createdAt: entry.created_at,
     })),
     ...cashEntries.slice(0, 12).map(entry => ({

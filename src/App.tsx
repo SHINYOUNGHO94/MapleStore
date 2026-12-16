@@ -15,6 +15,8 @@ import { CHALLENGERS_ENABLED, DEFAULT_MAPLE_SERVER, getEffectiveMapleServer, get
 import type { CashEntryDraft, LedgerEntry, LedgerEntryDraft, LostArkEntryDraft, MapleServerFilter, ServerTransferDraft } from './types'
 import Dashboard from './components/Dashboard'
 import EntryForm from './components/EntryForm'
+import { LedgerInput } from './components/SettlementForm'
+import { readSettlement } from './lib/worldSettlement'
 import LedgerList from './components/LedgerList'
 import SettingsPanel from './components/SettingsPanel'
 import EditModal from './components/EditModal'
@@ -110,7 +112,7 @@ export default function App() {
     window.localStorage.setItem('maplestore-reset-day', String(day))
   }
 
-  async function handleAdd(draft: LedgerEntryDraft) {
+  async function handleAdd(draft: LedgerEntryDraft, propagate = false) {
     setSaving(true)
     try {
       await add(draft)
@@ -118,6 +120,7 @@ export default function App() {
       setActiveTab('dashboard')
     } catch (e) {
       showToast(e instanceof Error ? e.message : t.toast.saveError)
+      if (propagate) throw e
     } finally {
       setSaving(false)
     }
@@ -252,6 +255,7 @@ export default function App() {
       showToast(t.toast.updated)
     } catch (e) {
       showToast(e instanceof Error ? e.message : t.toast.updateError)
+      if (editingEntry && readSettlement(editingEntry)) throw e
     } finally {
       setSaving(false)
     }
@@ -357,6 +361,7 @@ export default function App() {
         status={activeError || toast}
         onLangChange={handleLangChange}
         onSaveLedger={draft => handleAdd(draft)}
+        onSaveSettlement={draft => handleAdd(draft, true)}
         onSaveCash={draft => handleAddCash(draft)}
         onServerFilterChange={setServerFilter}
       />
@@ -478,6 +483,7 @@ export default function App() {
             />
           )}
           {activeTab === 'add' && (
+            <LedgerInput t={t} accounts={accounts} saving={saving} serverFilter={serverFilter} onSave={draft => handleAdd(draft, true)}>
             <EntryForm
               t={t}
               accounts={accounts}
@@ -487,6 +493,7 @@ export default function App() {
               onSave={draft => handleAdd(draft)}
               onSaveMany={drafts => handleAddMany(drafts)}
             />
+            </LedgerInput>
           )}
           {activeTab === 'transfer' && transferPanel}
           {activeTab === 'cash' && (
