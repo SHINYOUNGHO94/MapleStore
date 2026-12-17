@@ -77,6 +77,28 @@ try {
     memo: settlementMemo(input, ''), created_at: start,
   })
   const share = 16_977_640_000
+  const settled = (overrides, include = true) =>
+    marketTransfer(284 * eok, share, 2311, 2322, 649860, 250, include, overrides)
+  assert.equal(settled().pointFee, 6464)
+  assert.equal(settled().remainder, 69360)
+  assert.equal(settled({ saleFee: 6564 }).oppaReceived, settled().oppaReceived)
+  const confirmed = settled({ saleFee: 6564, remaining: 70153 })
+  assert.equal(confirmed.pointFee, 6564)
+  assert.equal(confirmed.points, 649860)
+  assert.equal(confirmed.remainder, 70153)
+  assert.equal(confirmed.received, 250 * eok)
+  assert.equal(confirmed.credited, 28_021_230_000)
+  assert.equal(confirmed.oppaReceived, 16_751_200_000)
+  assert.equal(confirmed.credited - 284 * eok, confirmed.marketChange - confirmed.fee)
+  assert.equal(settled({ remaining: 70153 }, false).credited, 250 * eok)
+  assert.equal(settled({ remaining: 0, saleFee: 0 }).pointFee, 0)
+  assert.equal(settled({ remaining: 0 }).credited, 250 * eok)
+  assert.equal(settled({ remaining: 649861 }), null)
+  assert.equal(settled({ saleFee: -1 }), null)
+  assert.equal(settled({ remaining: 0.5 }), null)
+  assert.equal(marketTransfer(100 * eok, share / 2, 2000, 2000, undefined, undefined, true,
+    { saleFee: 1800, remaining: 18200 }).received, 90 * eok)
+  console.log('PASS: manual and automatic sale fee, net receipt, actual remainder and ownership')
   assert.equal(transferShare(284 * eok, share), share)
   assert.equal(transferShare(100 * eok, share), 100 * eok)
   assert.equal(transferShare(284 * eok, -eok), 0)

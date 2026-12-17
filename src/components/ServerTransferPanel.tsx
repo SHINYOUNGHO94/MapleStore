@@ -36,10 +36,15 @@ export default function ServerTransferPanel({ t, entries, claims, balanceError, 
   const [sell, setSell] = useState('')
   const [buy, setBuy] = useState('')
   const [actual, setActual] = useState('')
+  const [saleFee, setSaleFee] = useState('')
+  const [remaining, setRemaining] = useState('')
   const [purchased, setPurchased] = useState('')
   const [includePoints, setIncludePoints] = useState(true)
   const market = pendingShare ? null : marketTransfer(amount, oppaAmount, Number(sell), Number(buy),
-    actual ? Number(actual) : undefined, purchased ? Number(purchased) : undefined, includePoints)
+    actual ? Number(actual) : undefined, purchased ? Number(purchased) : undefined, includePoints, {
+      saleFee: saleFee ? Number(saleFee) : undefined,
+      remaining: remaining ? Number(remaining) : undefined,
+    })
   const fmt = (value: number) => formatMesoT(value, t.units)
   const signed = (value: number) => (value > 0 ? '+' : '') + fmt(value)
   const points = (value: number) => value.toLocaleString('ko-KR') + 'P'
@@ -112,6 +117,8 @@ export default function ServerTransferPanel({ t, entries, claims, balanceError, 
     setSell('')
     setBuy('')
     setActual('')
+    setSaleFee('')
+    setRemaining('')
     setPurchased('')
     setMemo('')
   }
@@ -198,12 +205,19 @@ export default function ServerTransferPanel({ t, entries, claims, balanceError, 
           <label className="field"><span>{t.server.buyRate}</span>
             <input type="number" inputMode="numeric" required min="1" placeholder="2100" value={buy} onChange={e => setBuy(e.target.value)} />
           </label>
+          <label className="field"><span>{t.server.saleFee}</span>
+            <input type="number" inputMode="numeric" min="0" placeholder={market?.pointFee.toString()} value={saleFee} onChange={e => setSaleFee(e.target.value)} />
+          </label>
           <label className="field"><span>{t.server.actual}</span>
             <input type="number" inputMode="numeric" min="1" value={actual} onChange={e => setActual(e.target.value)} />
           </label>
           <label className="field"><span>{t.server.purchased}</span>
             <input type="number" inputMode="numeric" min="0" placeholder={market?.maxEok.toString()} value={purchased} onChange={e => setPurchased(e.target.value)} />
           </label>
+          <label className="field"><span>{t.server.remaining}</span>
+            <input type="number" inputMode="numeric" min="0" placeholder={market?.remainder.toString()} value={remaining} onChange={e => setRemaining(e.target.value)} />
+          </label>
+          <small className="field-hint">{t.server.actualHint}</small>
           <label className="account-mine-check">
             <input type="checkbox" checked={includePoints} onChange={e => setIncludePoints(e.target.checked)} />
             {t.server.includePoints}

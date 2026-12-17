@@ -188,6 +188,9 @@ export type T = {
     buyRate: string
     points: string
     actual: string
+    saleFee: string
+    remaining: string
+    actualHint: string
     purchased: string
     includePoints: string
     credited: string
@@ -485,6 +488,9 @@ const KO: T = {
     buyRate: '도착 · 메소 구매가 (1억당 P)',
     points: '수령 메포',
     actual: '실제 수령 메포 (선택, 수수료 차감 후)',
+    saleFee: '실제 메소 판매 수수료 (P, 비우면 자동)',
+    remaining: '메소 구매 후 실제 잔여 메포 (P, 비우면 자동)',
+    actualHint: '메소 판매 시에만 수수료가 붙습니다. 실제 수령액에서 다시 빼지 않습니다. 잔여 메포는 기존 보유분을 제외하고 이번 거래에서 남은 금액만 입력하세요.',
     purchased: '실제 구매량 (억, 비우면 최대)',
     includePoints: '남은 메포를 도착 시세로 환산해 지분에 포함',
     credited: '도착 자산 (메포 포함)', assets: '도착 자산 합계 (환산분 포함)',
@@ -826,6 +832,9 @@ const JA: T = {
     buyRate: '移動先 · メル購入価格 (P/1億)',
     points: '受取ポイント',
     actual: '実際の受取ポイント (任意、手数料控除後)',
+    saleFee: '実際のメル売却手数料（P、空欄なら自動）',
+    remaining: 'メル購入後の実際の残りポイント（P、空欄なら自動）',
+    actualHint: '手数料はメル売却時のみ発生し、実際の受取額から再度差し引きません。以前の保有分を除き、今回の取引で残ったポイントだけ入力してください。',
     purchased: '実際の購入量 (億、空欄なら最大)',
     includePoints: '残りのポイントを移動先のレートで換算して持分に含める',
     credited: '移動後の資産（ポイント込み）', assets: '移動後の資産合計（換算分込み）',
