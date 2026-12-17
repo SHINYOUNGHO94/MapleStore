@@ -17,10 +17,12 @@ export function ledgerNote(entry: LedgerEntry, t: T) {
   const details = readSettlement(entry)
   if (!details) return entry.memo
   const { input, note } = details
-  const { delta } = calculateSettlement(input, entry.server)
+  const { delta, duty } = calculateSettlement(input, entry.server)
   const s = t.settlement
   const changes = MAPLE_SERVERS.filter(world => delta[world] !== 0).map(world =>
     `${getMapleServerLabel(t, world)} ${delta[world] > 0 ? '+' : ''}${formatMesoT(delta[world], t.units)}`)
-  const route = input.kind === 'points' ? s[input.wallet] : `${s[input.seller]} → ${s[input.buyer]}`
-  return [entry.boss_name, route, s[input.payer], changes.join(' / ') || '±0', note].filter(Boolean).join(' · ')
+  const route = input.kind === 'points' ? s[input.wallet] :
+    input.seller !== 'shared' && input.buyer !== 'shared' ? s.internal : `${s[input.seller]} → ${s[input.buyer]}`
+  const charge = input.kind === 'auction' && (input.includeDuty ? `${s.duty} ${formatMesoT(duty, t.units)}` : s.separate)
+  return [entry.boss_name, route, s[input.payer], changes.join(' / ') || '±0', charge, note].filter(Boolean).join(' · ')
 }

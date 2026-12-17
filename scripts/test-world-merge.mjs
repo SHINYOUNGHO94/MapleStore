@@ -60,6 +60,21 @@ try {
     memo: settlementMemo(input, ''), created_at: start,
   })
   const trades = [record(auction), record({ ...auction, payer: 'aya' }), record(charge, 'scania')]
+  const markedUp = { ...auction, price: 60 * eok, includeDuty: true }
+  const myItem = record(markedUp)
+  const ayaItem = record({ ...markedUp, payer: 'aya' })
+  assert.equal(myItem.amount_meso, 59 * eok)
+  assert.equal(buildSummary([myItem], [], 4).myClaimByServer.scania, 7 * eok)
+  assert.equal(buildSummary([ayaItem], [], 4).myClaimByServer.scania, 66 * eok)
+  assert.equal(buildSummary([myItem, ayaItem], [], 4).myClaimOnGirlfriendAccount, 73 * eok)
+  const inbound = { ...markedUp, original: 'private', seller: 'private', buyer: 'shared', cost: 100 * eok, price: 110 * eok }
+  assert.equal(record(inbound).amount_meso, 116.5 * eok)
+  assert.deepEqual(buildSummary([record(inbound)], [], 4).myClaimByServer, { scania: 0, challengers: -121 * eok })
+  const prepaid = record({ ...inbound, includeDuty: false })
+  const points = record({ ...charge, wallet: 'shared', payer: 'mine', amount: 11 * eok })
+  assert.equal(buildSummary([prepaid, points], [], 4).myClaimOnGirlfriendAccount, -121 * eok)
+  const internal = record({ ...inbound, buyer: 'other' })
+  assert.equal(buildSummary([internal], [], 4).myClaimOnGirlfriendAccount, 0)
   const settlement = buildSummary(trades, [], 4)
   assert.deepEqual(settlement.myClaimByServer, { scania: 93.5 * eok, challengers: 0 })
   assert.equal(settlement.netBossProfit, 0)

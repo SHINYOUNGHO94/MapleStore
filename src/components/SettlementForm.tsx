@@ -51,8 +51,10 @@ export function SettlementForm({ t, accounts, saving, serverFilter, onSave, kind
   const [source, setSource] = useState<MapleServer>(entry?.server ?? (serverFilter === 'challengers' ? 'challengers' : 'scania'))
   const [payer, setPayer] = useState<Payer>(old?.payer ?? 'mine')
   const [wallet, setWallet] = useState<Wallet>(old?.kind === 'points' ? old.wallet : auction?.original ?? 'shared')
-  const [seller, setSeller] = useState<Wallet>(auction?.seller ?? 'shared')
-  const [buyer, setBuyer] = useState<Wallet>(auction?.buyer ?? 'private')
+  const [direction, setDirection] = useState(!auction || auction.seller === 'shared' ? 'out' : auction.buyer === 'shared' ? 'in' : 'internal')
+  const seller = direction === 'out' ? 'shared' : 'private'
+  const buyer = direction === 'in' ? 'shared' : direction === 'internal' ? 'other' : 'private'
+  const [includeDuty, setIncludeDuty] = useState(auction ? Boolean(auction.includeDuty) : true)
   const [rate, setRate] = useState<3 | 5>(auction?.feeRate ?? 5)
   const [paid, setPaid] = useState(auction?.paid ?? false)
   const [item, setItem] = useState(entry?.boss_name ?? '')
@@ -65,13 +67,14 @@ export function SettlementForm({ t, accounts, saving, serverFilter, onSave, kind
   const previewOnly = kind === 'auction' && !entry && !CHALLENGERS_ENABLED
   const input: Settlement = kind === 'points'
     ? { kind, wallet, payer, amount: valueOf(first) }
-    : { kind, original: wallet, payer, seller, buyer, feeRate: rate, paid, cost: valueOf(first), price: valueOf(listing) }
+    : { kind, original: wallet, payer, seller, buyer, feeRate: rate, paid, includeDuty, cost: valueOf(first), price: valueOf(listing) }
   const result = calculateSettlement(input, server)
   const fmt = (value: number) => formatMesoT(value, t.units)
-  const wallets = ['private', 'shared', 'other'] as const
+  const signed = (value: number) => (value > 0 ? '+' : '') + fmt(value)
+  const wallets = ['shared', 'private'] as const
   function selectWallet(label: string, value: Wallet, change: (value: Wallet) => void) {
     return <label className="field"><span>{label}</span>
-      <select value={value} onChange={e => change(e.target.value as Wallet)}>
+      <select value={value === 'other' ? 'private' : value} onChange={e => change(e.target.value as Wallet)}>
         {wallets.map(id => <option key={id} value={id}>{s[id]}</option>)}
       </select>
     </label>
@@ -86,7 +89,6 @@ export function SettlementForm({ t, accounts, saving, serverFilter, onSave, kind
     if (previewOnly || saving) return
     if (!shared.some(a => a.id === accountId)) return setError(s.missing)
     if (!valueOf(first) || (kind === 'auction' && !valueOf(listing))) return setError(s.invalid)
-    if (kind === 'auction' && seller === buyer) return setError(s.same)
     setError('')
     try {
       await onSave({
@@ -134,23 +136,35 @@ export function SettlementForm({ t, accounts, saving, serverFilter, onSave, kind
       {selectWallet(s.original, wallet, setWallet)}
       {amountFields(s.cost, first, setFirst)}
       <label className="account-mine-check"><input type="checkbox" checked={paid} onChange={e => setPaid(e.target.checked)} />{s.paid}</label>
-      {selectWallet(s.seller, seller, setSeller)}
-      {selectWallet(s.buyer, buyer, setBuyer)}
+      <label className="field"><span>{s.direction}</span>
+        <select value={direction} onChange={e => setDirection(e.target.value)}>
+          <option value="out">{s.shared} → {s.private}</option>
+          <option value="in">{s.private} → {s.shared}</option>
+          <option value="internal">{s.internal}</option>
+        </select>
+      </label>
       {amountFields(s.price, listing, setListing)}
       <label className="field"><span>{s.fee}</span>
         <select value={rate} onChange={e => setRate(e.target.value === '3' ? 3 : 5)}><option value="5">5%</option><option value="3">3%</option></select>
+      </label>
+      <label className="account-mine-check">
+        <input type="checkbox" checked={includeDuty} onChange={e => setIncludeDuty(e.target.checked)} />
+        {s.includeDuty}
       </label>
       <small>{s.hint}</small>
     </>}
     <label className="field"><span>{t.form.memo}</span><input value={note} onChange={e => setNote(e.target.value)} /></label>
     <div className="balance-calc" aria-live="polite">
-      {kind === 'auction' && <>
+      {input.kind === 'auction' && <>
+        <span>{s.difference} {signed(input.price - input.cost)}</span>
         <span>{s.fee} {fmt(result.fee)} · {s.received} {fmt(result.received)}</span>
-        <span>{s.total} {fmt(result.cost)}</span>
+        <span>{s.duty} {fmt(result.duty)} {includeDuty ? '' : `(${s.separate})`}</span>
+        <strong>{includeDuty ? s.allIn : s.total} {fmt(result.cost)}</strong>
       </>}
       <strong>{s.delta}</strong>
       {(['scania', 'challengers'] as const).filter(world => previewOnly || MAPLE_SERVERS.includes(world)).map(world =>
-        <span key={world}>{getMapleServerLabel(t, world)} {result.delta[world] > 0 ? '+' : ''}{fmt(result.delta[world])}</span>)}
+        <span key={world}>{getMapleServerLabel(t, world)} {signed(result.delta[world])}</span>)}
+      {kind === 'auction' && <strong>{s.net} {signed(result.delta.scania + result.delta.challengers)}</strong>}
     </div>
     {error && <div role="alert" className="form-error">{error}</div>}
     {previewOnly && <small>{s.preview}</small>}
