@@ -50,7 +50,7 @@ try {
   assert.equal(mixed.myClaimOnGirlfriendAccount, 1_744_000_000)
   const { settlementMemo, calculateSettlement } = await import(pathToFileURL(path.join(dir, 'worldSettlement.mjs')))
   const eok = 100_000_000
-  const { marketTransfer } = await import(pathToFileURL(path.join(dir, 'mesoMarket.mjs')))
+  const { marketTransfer, transferShare } = await import(pathToFileURL(path.join(dir, 'mesoMarket.mjs')))
   const market = marketTransfer(100 * eok, 40 * eok, 2000, 2100)
   assert.equal(market.points, 198000)
   assert.equal(market.pointFee, 2000)
@@ -77,6 +77,12 @@ try {
     memo: settlementMemo(input, ''), created_at: start,
   })
   const share = 16_977_640_000
+  assert.equal(transferShare(284 * eok, share), share)
+  assert.equal(transferShare(100 * eok, share), 100 * eok)
+  assert.equal(transferShare(284 * eok, -eok), 0)
+  assert.equal(transferShare(284 * eok, share, 0), 0)
+  assert.equal(transferShare(284 * eok, share, 10 * eok), 10 * eok)
+  assert.equal(transferShare(284 * eok, mixed.myClaimByServer.challengers), 199_000_000)
   const sale = { ...auction, original: 'private', seller: 'private', buyer: 'shared',
     cost: 200 * eok, price: 250 * eok, includeDuty: true, originalPayer: 'joint' }
   const result = calculateSettlement(sale, 'challengers')

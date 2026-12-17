@@ -182,6 +182,7 @@ export type T = {
     received: string
     oppaAmount: string
     shareHint: string
+    autoShare: string
     oppaFee: string
     sellRate: string
     buyRate: string
@@ -498,7 +499,8 @@ const KO: T = {
     fee: '수수료',
     received: '도착 골드',
     oppaAmount: '오빠 지분',
-    shareHint: '비워 두면 전액이 오빠 지분입니다. 아야짱 돈만 옮길 때는 0을 입력하세요.',
+    shareHint: '두 칸을 비우면 출발 서버의 오빠 지분과 이전 금액 중 작은 금액을 적용합니다. 아야짱 돈만 옮길 때는 0을 입력하세요.',
+    autoShare: '자동 적용 지분',
     oppaFee: '오빠 수수료',
     oppaReceived: '오빠 도착 지분',
     save: '이전 기록 추가',
@@ -838,7 +840,8 @@ const JA: T = {
     fee: '手数料',
     received: '到着ゴールド',
     oppaAmount: '오빠持分',
-    shareHint: '空欄なら全額が오빠の持分です。아야짱のお金だけを移す場合は0を入力してください。',
+    shareHint: '両方とも空欄にすると、移動元の오빠の持分と移動額のうち少ない方を適用します。아야짱のお金だけを移す場合は0を入力してください。',
+    autoShare: '自動適用する持分',
     oppaFee: '오빠手数料',
     oppaReceived: '移動後の오빠の持分',
     save: '移動記録を追加',

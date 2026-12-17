@@ -336,7 +336,9 @@ export default function App() {
     <ServerTransferPanel
       t={t}
       entries={transferEntries}
-      loading={transferLoading}
+      claims={fullSummary.myClaimByServer}
+      loading={transferLoading || loading || accountsLoading}
+      balanceError={error || accountsError || transferError}
       saving={saving}
       onSave={handleAddTransfer}
       onDelete={id => void handleDeleteTransfer(id)}

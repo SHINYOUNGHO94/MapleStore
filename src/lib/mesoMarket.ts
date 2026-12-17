@@ -1,6 +1,10 @@
 const EOK = 100_000_000
 const MAN = 10_000
 
+export function transferShare(amount: number, sourceClaim: number, manual?: number) {
+  return manual ?? Math.max(0, Math.min(amount, sourceClaim))
+}
+
 export function marketTransfer(amount: number, mine: number, sell: number, buy: number,
   actualPoints?: number, purchasedEok?: number, includePoints = false) {
   const whole = (n: number) => Number.isSafeInteger(n) && n > 0

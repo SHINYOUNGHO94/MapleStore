@@ -6,18 +6,20 @@ import { getEffectiveMapleServer, getMapleServerLabel, MAPLE_SERVERS } from '../
 import { floorToMan, toMeso } from '../lib/units'
 import type { MapleServer, ServerTransfer, ServerTransferDraft } from '../types'
 import GoldAmountFields from './GoldAmountFields'
-import { marketTransfer } from '../lib/mesoMarket'
+import { marketTransfer, transferShare } from '../lib/mesoMarket'
 
 type Props = {
   t: T
   entries: ServerTransfer[]
+  claims: Record<MapleServer, number>
+  balanceError: string | null
   loading: boolean
   saving: boolean
   onSave: (draft: ServerTransferDraft) => Promise<boolean>
   onDelete: (id: string) => void
 }
 
-export default function ServerTransferPanel({ t, entries, loading, saving, onSave, onDelete }: Props) {
+export default function ServerTransferPanel({ t, entries, claims, balanceError, loading, saving, onSave, onDelete }: Props) {
   const [occurredOn, setOccurredOn] = useState(todayInputValue())
   const [fromServer, setFromServer] = useState<MapleServer>('scania')
   const [toServer, setToServer] = useState<MapleServer>('challengers')
@@ -28,13 +30,15 @@ export default function ServerTransferPanel({ t, entries, loading, saving, onSav
   const [error, setError] = useState('')
   const amount = toMeso(amountEok, '')
   const hasShare = Boolean(oppaAmountEok.trim() || oppaAmountMan.trim())
-  const oppaAmount = hasShare ? floorToMan(toMeso(oppaAmountEok, oppaAmountMan)) : amount
+  const pendingShare = !hasShare && (loading || Boolean(balanceError))
+  const oppaAmount = transferShare(amount, claims[fromServer],
+    hasShare ? floorToMan(toMeso(oppaAmountEok, oppaAmountMan)) : undefined)
   const [sell, setSell] = useState('')
   const [buy, setBuy] = useState('')
   const [actual, setActual] = useState('')
   const [purchased, setPurchased] = useState('')
   const [includePoints, setIncludePoints] = useState(true)
-  const market = marketTransfer(amount, oppaAmount, Number(sell), Number(buy),
+  const market = pendingShare ? null : marketTransfer(amount, oppaAmount, Number(sell), Number(buy),
     actual ? Number(actual) : undefined, purchased ? Number(purchased) : undefined, includePoints)
   const fmt = (value: number) => formatMesoT(value, t.units)
   const signed = (value: number) => (value > 0 ? '+' : '') + fmt(value)
@@ -59,6 +63,7 @@ export default function ServerTransferPanel({ t, entries, loading, saving, onSav
 
   async function submit(event: React.FormEvent) {
     event.preventDefault()
+    if (pendingShare || saving) return
     if (fromServer === toServer) {
       setError(t.server.sameError)
       return
@@ -181,6 +186,10 @@ export default function ServerTransferPanel({ t, entries, loading, saving, onSav
               onEokChange={setOppaAmountEok}
               onManChange={setOppaAmountMan}
             />
+            {!hasShare && <strong aria-live="polite">
+              {pendingShare ? balanceError || t.finance.loading :
+                `${getMapleServerLabel(t, fromServer)} · ${t.server.autoShare} ${fmt(oppaAmount)}`}
+            </strong>}
           </div>
 
           <label className="field"><span>{t.server.sellRate}</span>
@@ -217,7 +226,7 @@ export default function ServerTransferPanel({ t, entries, loading, saving, onSav
             <textarea placeholder={t.finance.cashMemoPlaceholder} value={memo} onChange={event => setMemo(event.target.value)} />
           </label>
 
-          <button className="primary-button" type="submit" disabled={saving}>
+          <button className="primary-button" type="submit" disabled={saving || pendingShare}>
             <Plus size={18} aria-hidden="true" />
             {saving ? t.finance.saving : t.server.save}
           </button>
