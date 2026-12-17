@@ -51,10 +51,14 @@ export type SettlementInfo = {
   remainingDebt: number
 }
 
+// Keep the ledger signed. Later income offsets a shortfall without a second repayment entry.
+export function walletBalance(rawClaim: number, recordedDebt: number) {
+  return { claim: Math.max(0, rawClaim), debt: Math.max(0, recordedDebt) + Math.max(0, -rawClaim) }
+}
+
 export function getSettlementInfo(summary: Summary, accountId?: string, server?: MapleServerFilter): SettlementInfo {
   if (server && server !== 'all') {
-    const claim = Math.max(0, floorToMan(summary.myClaimByServer[server] ?? 0))
-    const debt = Math.max(0, floorToMan(summary.debtByServer[server] ?? 0))
+    const { claim, debt } = walletBalance(summary.myClaimByServer[server], summary.debtByServer[server])
     return {
       claim,
       debt,
@@ -68,8 +72,7 @@ export function getSettlementInfo(summary: Summary, accountId?: string, server?:
   const rawClaim = accountId
     ? summary.myClaimByAccount[accountId] ?? 0
     : summary.myClaimOnGirlfriendAccount
-  const claim = Math.max(0, floorToMan(rawClaim))
-  const debt = Math.max(0, floorToMan(summary.debtToGirlfriend))
+  const { claim, debt } = walletBalance(rawClaim, summary.debtToGirlfriend)
   const repayable = Math.min(claim, debt)
   const withdrawable = Math.max(0, claim - debt)
   const remainingDebt = Math.max(0, debt - claim)

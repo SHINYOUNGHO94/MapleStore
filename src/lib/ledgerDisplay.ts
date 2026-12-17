@@ -24,5 +24,8 @@ export function ledgerNote(entry: LedgerEntry, t: T) {
   const route = input.kind === 'points' ? s[input.wallet] :
     input.seller !== 'shared' && input.buyer !== 'shared' ? s.internal : `${s[input.seller]} → ${s[input.buyer]}`
   const charge = input.kind === 'auction' && (input.includeDuty ? `${s.duty} ${formatMesoT(duty, t.units)}` : s.separate)
-  return [entry.boss_name, route, s[input.payer], changes.join(' / ') || '±0', charge, note].filter(Boolean).join(' · ')
+  const split = input.kind === 'auction' && input.originalPayer
+    ? [input.paid ? s.paid : s.originalPayer + ' ' + s[input.originalPayer], s.movePayer + ' ' + s[input.payer]].join(' / ')
+    : s[input.payer]
+  return [entry.boss_name, route, split, changes.join(' / ') || '±0', charge, note].filter(Boolean).join(' · ')
 }

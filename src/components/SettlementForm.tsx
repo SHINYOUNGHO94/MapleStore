@@ -1,5 +1,5 @@
 import { useState, type ReactNode } from 'react'
-import { todayInputValue } from '../lib/calculations'
+import { todayInputValue, walletBalance, type Summary } from '../lib/calculations'
 import { formatMesoT, type T } from '../lib/i18n'
 import { CHALLENGERS_ENABLED, getMapleServerLabel, MAPLE_SERVERS } from '../lib/mapleServers'
 import { fromMeso, toMeso } from '../lib/units'
@@ -10,6 +10,7 @@ import GoldAmountFields from './GoldAmountFields'
 type Props = {
   t: T
   accounts: Account[]
+  summary?: Summary
   saving: boolean
   serverFilter?: MapleServerFilter
   onSave: (draft: LedgerEntryDraft) => Promise<void>
@@ -37,7 +38,7 @@ function valueOf({ eok, man }: Amount) {
   return valid && Number.isSafeInteger(amount) && amount > 0 && amount % 10000 === 0 ? amount : 0
 }
 
-export function SettlementForm({ t, accounts, saving, serverFilter, onSave, kind, entry, onCancel }: Props & {
+export function SettlementForm({ t, accounts, summary, saving, serverFilter, onSave, kind, entry, onCancel }: Props & {
   kind: Settlement['kind']; entry?: LedgerEntry; onCancel?: () => void
 }) {
   const s = t.settlement
@@ -50,6 +51,8 @@ export function SettlementForm({ t, accounts, saving, serverFilter, onSave, kind
   const [date, setDate] = useState(entry?.occurred_on ?? todayInputValue())
   const [source, setSource] = useState<MapleServer>(entry?.server ?? (serverFilter === 'challengers' ? 'challengers' : 'scania'))
   const [payer, setPayer] = useState<Payer>(old?.payer ?? 'mine')
+  const [originalPayer, setOriginalPayer] = useState<Payer | undefined>(auction?.originalPayer)
+  const [legacy, setLegacy] = useState(Boolean(auction && !auction.originalPayer))
   const [wallet, setWallet] = useState<Wallet>(old?.kind === 'points' ? old.wallet : auction?.original ?? 'shared')
   const [direction, setDirection] = useState(!auction || auction.seller === 'shared' ? 'out' : auction.buyer === 'shared' ? 'in' : 'internal')
   const seller = direction === 'out' ? 'shared' : 'private'
@@ -67,11 +70,20 @@ export function SettlementForm({ t, accounts, saving, serverFilter, onSave, kind
   const previewOnly = kind === 'auction' && !entry && !CHALLENGERS_ENABLED
   const input: Settlement = kind === 'points'
     ? { kind, wallet, payer, amount: valueOf(first) }
-    : { kind, original: wallet, payer, seller, buyer, feeRate: rate, paid, includeDuty, cost: valueOf(first), price: valueOf(listing) }
+    : { kind, original: wallet, originalPayer: legacy ? undefined : originalPayer ?? payer, payer, seller, buyer, feeRate: rate, paid, includeDuty, cost: valueOf(first), price: valueOf(listing) }
   const result = calculateSettlement(input, server)
   const fmt = (value: number) => formatMesoT(value, t.units)
   const signed = (value: number) => (value > 0 ? '+' : '') + fmt(value)
   const wallets = ['shared', 'private'] as const
+  function selectPayer(label: string, value: Payer, change: (id: Payer) => void) {
+    return <div className="field"><span>{label}</span>
+      <div className="segmented-grid settlement-tabs">
+        {(['mine', 'aya', 'joint'] as const).map(id =>
+          <button key={id} type="button" aria-pressed={value === id} className={value === id ? 'selected' : ''}
+            onClick={() => change(id)}>{s[id]}</button>)}
+      </div>
+    </div>
+  }
   function selectWallet(label: string, value: Wallet, change: (value: Wallet) => void) {
     return <label className="field"><span>{label}</span>
       <select value={value === 'other' ? 'private' : value} onChange={e => change(e.target.value as Wallet)}>
@@ -116,11 +128,7 @@ export function SettlementForm({ t, accounts, saving, serverFilter, onSave, kind
         {shared.map(a => <option key={a.id} value={a.id}>{a.name}</option>)}
       </select>
     </label>}
-    <div className="field"><span>{s.payer}</span>
-      <div className="segmented-grid settlement-tabs">
-        {(['mine','aya','joint'] as const).map(id => <button key={id} type="button" className={payer === id ? 'selected' : ''} onClick={() => setPayer(id)}>{s[id]}</button>)}
-      </div>
-    </div>
+    {selectPayer(kind === 'points' || legacy ? s.payer : s.movePayer, payer, setPayer)}
     {kind === 'points' ? <>
       {selectWallet(s.wallet, wallet, setWallet)}
       <label className="field"><span>{s.source}</span>
@@ -136,6 +144,10 @@ export function SettlementForm({ t, accounts, saving, serverFilter, onSave, kind
       {selectWallet(s.original, wallet, setWallet)}
       {amountFields(s.cost, first, setFirst)}
       <label className="account-mine-check"><input type="checkbox" checked={paid} onChange={e => setPaid(e.target.checked)} />{s.paid}</label>
+      {auction && !auction.originalPayer && <label className="account-mine-check">
+        <input type="checkbox" checked={legacy} onChange={e => setLegacy(e.target.checked)} />{s.legacy}
+      </label>}
+      {!legacy && !paid && selectPayer(s.originalPayer, originalPayer ?? payer, setOriginalPayer)}
       <label className="field"><span>{s.direction}</span>
         <select value={direction} onChange={e => setDirection(e.target.value)}>
           <option value="out">{s.shared} → {s.private}</option>
@@ -156,15 +168,24 @@ export function SettlementForm({ t, accounts, saving, serverFilter, onSave, kind
     <label className="field"><span>{t.form.memo}</span><input value={note} onChange={e => setNote(e.target.value)} /></label>
     <div className="balance-calc" aria-live="polite">
       {input.kind === 'auction' && <>
+        {!paid && result.ayaOriginal !== undefined && <span>{s.ayaOriginal} {fmt(result.ayaOriginal)}</span>}
         <span>{s.difference} {signed(input.price - input.cost)}</span>
         <span>{s.fee} {fmt(result.fee)} · {s.received} {fmt(result.received)}</span>
         <span>{s.duty} {fmt(result.duty)} {includeDuty ? '' : `(${s.separate})`}</span>
+        {input.buyer === 'shared' && <span>{s.spent} {fmt(input.price + (includeDuty ? result.duty : 0))}</span>}
         <strong>{includeDuty ? s.allIn : s.total} {fmt(result.cost)}</strong>
+        {!paid && result.ayaCost !== undefined && <span>{s.mine} {fmt(result.cost - result.ayaCost)} · {s.aya} {fmt(result.ayaCost)}</span>}
       </>}
       <strong>{s.delta}</strong>
       {(['scania', 'challengers'] as const).filter(world => previewOnly || MAPLE_SERVERS.includes(world)).map(world =>
         <span key={world}>{getMapleServerLabel(t, world)} {signed(result.delta[world])}</span>)}
       {kind === 'auction' && <strong>{s.net} {signed(result.delta.scania + result.delta.challengers)}</strong>}
+      {summary && !entry && MAPLE_SERVERS.map(world => {
+        if (!result.delta[world]) return null
+        const after = walletBalance(summary.myClaimByServer[world] + result.delta[world], summary.debtByServer[world])
+        return <span key={world}>{getMapleServerLabel(t, world)} {s.after} {fmt(after.claim)} · {t.dashboard.debtToGf} {fmt(after.debt)}</span>
+      })}
+      {summary && !entry && <small>{s.shortfall}</small>}
     </div>
     {error && <div role="alert" className="form-error">{error}</div>}
     {previewOnly && <small>{s.preview}</small>}

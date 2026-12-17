@@ -9,7 +9,7 @@ import {
   TrendingUp,
   WalletCards,
 } from 'lucide-react'
-import type { Summary } from '../lib/calculations'
+import { walletBalance, type Summary } from '../lib/calculations'
 import type { CashSummary } from '../lib/financeCalculations'
 import { formatCash } from '../lib/format'
 import { formatMesoT, type T } from '../lib/i18n'
@@ -97,8 +97,7 @@ export default function Dashboard({
             t={t}
             server={server}
             claimLabel={claimLabel}
-            claim={fullSummary.myClaimByServer[server] ?? 0}
-            debt={fullSummary.debtByServer[server] ?? 0}
+            {...walletBalance(fullSummary.myClaimByServer[server], fullSummary.debtByServer[server])}
             fmt={fmt}
           />
         ))}

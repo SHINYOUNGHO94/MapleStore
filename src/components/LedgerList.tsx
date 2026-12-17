@@ -329,7 +329,7 @@ function TransferFinanceLedger({
         </div>
         <div className="finance-period-metrics">
           <PeriodMetric label={t.server.amount} value={mesoFmt(totalAmount)} />
-          <PeriodMetric label={t.server.received} value={mesoFmt(totalReceived)} />
+          <PeriodMetric label={t.server.assets} value={mesoFmt(totalReceived)} />
           <PeriodMetric label={t.server.oppaAmount} value={mesoFmt(totalOppaAmount)} />
           <PeriodMetric label={t.server.oppaReceived} value={mesoFmt(totalOppaReceived)} />
         </div>

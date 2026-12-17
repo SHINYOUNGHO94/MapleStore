@@ -19,7 +19,7 @@ try {
   const closed = await import(pathToFileURL(path.join(dir, 'mapleServers.mjs')) + '?closed')
   assert.deepEqual(closed.MAPLE_SERVERS, ['scania'])
   Date.now = () => opening
-  const { buildSummary } = await import(pathToFileURL(path.join(dir, 'calculations.mjs')))
+  const { buildSummary, getSettlementInfo } = await import(pathToFileURL(path.join(dir, 'calculations.mjs')))
   const worlds = await import(pathToFileURL(path.join(dir, 'mapleServers.mjs')))
   assert.deepEqual(worlds.MAPLE_SERVERS, ['scania', 'challengers'])
   const created_at = '2026-09-01T00:00:00Z'
@@ -76,6 +76,34 @@ try {
     ...entry(server, 'adjustment', calculateSettlement(input, server).cost),
     memo: settlementMemo(input, ''), created_at: start,
   })
+  const share = 16_977_640_000
+  const sale = { ...auction, original: 'private', seller: 'private', buyer: 'shared',
+    cost: 200 * eok, price: 250 * eok, includeDuty: true, originalPayer: 'joint' }
+  const result = calculateSettlement(sale, 'challengers')
+  assert.equal(result.received, 237.5 * eok)
+  assert.equal(result.ayaOriginal, 6_666_660_000)
+  assert.equal(result.ayaCost, result.ayaOriginal)
+  assert.equal(result.cost - result.ayaCost, 17_083_340_000)
+  assert.deepEqual(result.delta, { scania: 0, challengers: -20_833_340_000 })
+  assert.equal(calculateSettlement({ ...sale, paid: true }, 'challengers').delta.challengers, -275 * eok)
+  assert.equal(calculateSettlement({ ...sale, includeDuty: false }, 'challengers').delta.challengers, -18_333_340_000)
+  const initial = entry('scania', 'boss_income', share)
+  const transfer = { ...fresh[0], oppa_amount_meso: share, oppa_received_meso: share, oppa_fee_meso: 0 }
+  const balance = (move, extra = []) => getSettlementInfo(
+    buildSummary([initial, record(sale), ...extra], [], 4, [move]), 'aya', 'challengers')
+  assert.equal(balance(transfer).claim, 0)
+  assert.equal(balance(transfer).debt, 3_855_700_000)
+  assert.equal(balance(transfer, [income]).debt, 3_555_700_000)
+  assert.equal(balance(transfer, [{ ...income, amount_meso: 40 * eok }]).claim, 144_300_000)
+  const partial = marketTransfer(284 * eok, share, 2000, 2000, undefined, 250, true)
+  assert.equal(partial.received, 250 * eok)
+  assert.equal(partial.pointValue, 3_116_000_000)
+  assert.equal(partial.credited, 28_116_000_000)
+  assert.equal(partial.oppaReceived, 16_807_860_000)
+  assert.equal(balance({ ...transfer, oppa_received_meso: partial.oppaReceived }).debt, 4_025_480_000)
+  assert.equal(marketTransfer(284 * eok, share, 2000, 2000, undefined, 0, true).oppaReceived, partial.oppaReceived)
+  assert.equal(marketTransfer(284 * eok, share, 2000, 2000, undefined, 250, false).credited, 250 * eok)
+  console.log('PASS: shared original only, tariff reserve, shortfall and automatic recovery')
   const trades = [record(auction), record({ ...auction, payer: 'aya' }), record(charge, 'scania')]
   const markedUp = { ...auction, price: 60 * eok, includeDuty: true }
   const myItem = record(markedUp)

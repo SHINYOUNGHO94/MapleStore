@@ -13,7 +13,7 @@ import {
   Plus,
   WalletCards,
 } from 'lucide-react'
-import { getSettlementInfo, todayInputValue, type Summary } from '../lib/calculations'
+import { walletBalance, getSettlementInfo, todayInputValue, type Summary } from '../lib/calculations'
 import type { CashSummary } from '../lib/financeCalculations'
 import { formatCash } from '../lib/format'
 import { formatMesoT, type Lang, type T } from '../lib/i18n'
@@ -122,7 +122,7 @@ export default function MobileApp({
           <button className="mobile-primary" type="button" onClick={() => setTab('transfer')}>{t.tabs.transfer}</button>
         )}
         {tab === 'gold' && (
-          <LedgerInput t={t} accounts={accounts} saving={saving} serverFilter={serverFilter} onSave={onSaveSettlement}>
+          <LedgerInput summary={fullSummary} t={t} accounts={accounts} saving={saving} serverFilter={serverFilter} onSave={onSaveSettlement}>
           <MobileGoldForm
             t={t}
             accounts={accounts}
@@ -234,8 +234,7 @@ function MobileHome({
             t={t}
             server={server}
             claimLabel={claimLabel}
-            claim={fullSummary.myClaimByServer[server] ?? 0}
-            debt={fullSummary.debtByServer[server] ?? 0}
+            {...walletBalance(fullSummary.myClaimByServer[server], fullSummary.debtByServer[server])}
             fmt={fmt}
           />
         ))}
@@ -470,7 +469,7 @@ function MobileCashForm({
   const [error, setError] = useState('')
   const showMapleSale = game === 'maple' && direction === 'deposit'
   const soldMeso = toMeso(soldEok, soldMan)
-  const availableMeso = mapleSummary.myClaimByServer[mapleServer] ?? 0
+  const availableMeso = Math.max(0, mapleSummary.myClaimByServer[mapleServer])
 
   async function submit(event: React.FormEvent) {
     event.preventDefault()

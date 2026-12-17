@@ -33,8 +33,9 @@ export default function ServerTransferPanel({ t, entries, loading, saving, onSav
   const [buy, setBuy] = useState('')
   const [actual, setActual] = useState('')
   const [purchased, setPurchased] = useState('')
+  const [includePoints, setIncludePoints] = useState(true)
   const market = marketTransfer(amount, oppaAmount, Number(sell), Number(buy),
-    actual ? Number(actual) : undefined, purchased ? Number(purchased) : undefined)
+    actual ? Number(actual) : undefined, purchased ? Number(purchased) : undefined, includePoints)
   const fmt = (value: number) => formatMesoT(value, t.units)
   const signed = (value: number) => (value > 0 ? '+' : '') + fmt(value)
   const points = (value: number) => value.toLocaleString('ko-KR') + 'P'
@@ -71,7 +72,7 @@ export default function ServerTransferPanel({ t, entries, loading, saving, onSav
       setError(t.server.oppaAmountError)
       return
     }
-    if (!market || !market.received) {
+    if (!market || !market.credited) {
       setError(t.server.rateError)
       return
     }
@@ -84,6 +85,7 @@ export default function ServerTransferPanel({ t, entries, loading, saving, onSav
       `${t.server.points} ${points(market.points)}`,
       `${t.server.received} ${fmt(received)}`,
       `${t.server.remainder} ${points(market.remainder)}`,
+      includePoints && `${t.server.includePoints} ${fmt(market.pointValue)}`,
       `${t.server.marketChange} ${signed(market.marketChange)}`,
     ]
     const saved = await onSave({
@@ -92,7 +94,7 @@ export default function ServerTransferPanel({ t, entries, loading, saving, onSav
       to_server: toServer,
       amount_meso: amount,
       fee_meso: fee,
-      received_meso: received,
+      received_meso: market.credited,
       oppa_amount_meso: oppaAmount,
       oppa_fee_meso: oppaFee,
       oppa_received_meso: oppaReceived,
@@ -191,7 +193,11 @@ export default function ServerTransferPanel({ t, entries, loading, saving, onSav
             <input type="number" inputMode="numeric" min="1" value={actual} onChange={e => setActual(e.target.value)} />
           </label>
           <label className="field"><span>{t.server.purchased}</span>
-            <input type="number" inputMode="numeric" min="1" placeholder={market?.maxEok.toString()} value={purchased} onChange={e => setPurchased(e.target.value)} />
+            <input type="number" inputMode="numeric" min="0" placeholder={market?.maxEok.toString()} value={purchased} onChange={e => setPurchased(e.target.value)} />
+          </label>
+          <label className="account-mine-check">
+            <input type="checkbox" checked={includePoints} onChange={e => setIncludePoints(e.target.checked)} />
+            {t.server.includePoints}
           </label>
           <small className="field-hint">{t.server.shareRule}</small>
           {market && <div className="transfer-preview" aria-live="polite">
@@ -199,6 +205,7 @@ export default function ServerTransferPanel({ t, entries, loading, saving, onSav
             <div><span>{t.server.points}</span><strong>{points(market.points)}</strong></div>
             <div><span>{t.server.received}</span><strong>{fmt(market.received)}</strong></div>
             <div><span>{t.server.remainder}</span><strong>{points(market.remainder)}</strong></div>
+            {includePoints && <div><span>{t.server.credited}</span><strong>{fmt(market.credited)}</strong></div>}
             <div><span>{t.server.marketChange}</span><strong>{signed(market.marketChange)}</strong></div>
             <div><span>{t.server.myChange}</span><strong>{signed(market.oppaReceived - oppaAmount)}</strong></div>
             <div><span>{t.server.oppaFee}</span><strong>{fmt(market.oppaFee)}</strong></div>

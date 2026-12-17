@@ -94,7 +94,7 @@ function CashOwnerBank({
   const recentEntries = ownerEntries.slice(0, 8)
   const showMapleSale = game === 'maple' && direction === 'deposit'
   const soldMeso = toMeso(soldEok, soldMan)
-  const availableMeso = mapleSummary.myClaimByServer[mapleServer] ?? 0
+  const availableMeso = Math.max(0, mapleSummary.myClaimByServer[mapleServer])
 
   async function submit(event: FormEvent) {
     event.preventDefault()

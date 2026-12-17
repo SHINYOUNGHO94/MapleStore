@@ -483,7 +483,7 @@ export default function App() {
             />
           )}
           {activeTab === 'add' && (
-            <LedgerInput t={t} accounts={accounts} saving={saving} serverFilter={serverFilter} onSave={draft => handleAdd(draft, true)}>
+            <LedgerInput summary={fullSummary} t={t} accounts={accounts} saving={saving} serverFilter={serverFilter} onSave={draft => handleAdd(draft, true)}>
             <EntryForm
               t={t}
               accounts={accounts}

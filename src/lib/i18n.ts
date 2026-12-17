@@ -3,6 +3,10 @@ export type Lang = 'ko' | 'ja'
 
 const settlementKo = {
   preview: '챌린저스 개장 후 새로고침하면 저장할 수 있습니다.',
+  movePayer: '이동 비용 부담 (판매 수수료·관세)', originalPayer: '최초 구매비 부담',
+  legacy: '기존 방식 유지 (원가와 이동 비용을 함께 분담, 대납은 스카니아에 반영)',
+  ayaOriginal: '아야짱 원가 부담', spent: 'A계정 결제액 (정산 관세 포함)', after: '정산 후 오빠 지분',
+  shortfall: '지분 부족분은 갚을 돈으로 표시되며 같은 서버의 보스 수익으로 자동 차감됩니다.',
   regular: '일반 입력', points: '메포 충전', auction: '월드 경매장 이동',
   shared: 'A · 아야짱 공용계정', private: 'B/C · 내 계정', other: 'B/C · 내 계정',
   wallet: '충전 계정', source: '메소 출처', payer: '비용 부담', mine: '오빠', aya: '아야짱', joint: '공동 (오빠 ⅔)',
@@ -14,12 +18,16 @@ const settlementKo = {
   duty: '등록가의 10% 상당 관세', includeDuty: '구매 계정이 낸 관세도 여기서 정산',
   separate: '관세는 메포 충전에서 별도 정산', allIn: '원가 + 판매 수수료 + 관세',
   net: '오빠 지분 합계 변동', difference: '등록가와 원가 차이',
-  hint: '메포 충전으로 정산했다면 체크를 해제하세요. B/C의 대납은 스카니아, A의 구매는 챌린저스에서 반영합니다.',
+  hint: '서버 이전에서 남은 메포를 지분에 포함했다면 관세를 체크하세요. 메포 충전에서 이미 비용 처리했다면 해제하세요.',
   same: '판매 계정과 구매 계정을 다르게 선택하세요.', missing: '설정에서 공용계정을 추가하세요.',
   invalid: '금액을 만 메소 이상, 만 단위로 입력하세요.', item: '장비명', route: '스카니아 → 챌린저스',
 }
 const settlementJa: typeof settlementKo = {
   preview: 'チャレンジャーズ開始後に再読み込みすると保存できます。',
+  movePayer: '移動費用の負担（販売手数料・関税）', originalPayer: '最初の購入費の負担',
+  legacy: '従来方式を維持（原価と移動費用を同じ割合で分担し、立替分はスカニアに反映）',
+  ayaOriginal: '아야짱の原価負担', spent: 'Aの支払額（精算対象の関税を含む）', after: '精算後の오빠の持分',
+  shortfall: '持分の不足額は借金として表示し、同じサーバーのボス収入で自動的に返済します。',
   regular: '通常入力', points: 'メイプルポイント購入', auction: 'ワールド間オークション',
   shared: 'A · 아야짱の共用アカウント', private: 'B/C · 自分のアカウント', other: 'B/C · 自分のアカウント',
   wallet: 'チャージ先', source: 'メルの出所', payer: '費用負担', mine: '오빠', aya: '아야짱', joint: '共同 (오빠 ⅔)',
@@ -31,7 +39,7 @@ const settlementJa: typeof settlementKo = {
   duty: '出品価格の10％相当の関税', includeDuty: '購入側が払った関税もここで精算',
   separate: '関税はポイント購入時に別途精算', allIn: '原価＋販売手数料＋関税',
   net: '오빠の持分の増減合計', difference: '出品価格と原価の差額',
-  hint: 'ポイント購入時に精算済みならチェックを外してください。B/Cの立替分はスカニア、Aの購入はチャレンジャーズに反映します。',
+  hint: 'サーバー移動時に残りのポイントを持分に含めた場合は関税にチェックしてください。ポイント購入時に費用として計上済みなら外してください。',
   same: '出品と購入には別のアカウントを選んでください。', missing: '設定で共用アカウントを追加してください。',
   invalid: '1万メル以上、万単位で入力してください。', item: '装備名', route: 'スカニア → チャレンジャーズ',
 }
@@ -180,6 +188,9 @@ export type T = {
     points: string
     actual: string
     purchased: string
+    includePoints: string
+    credited: string
+    assets: string
     remainder: string
     marketChange: string
     myChange: string
@@ -474,11 +485,13 @@ const KO: T = {
     points: '수령 메포',
     actual: '실제 수령 메포 (선택, 수수료 차감 후)',
     purchased: '실제 구매량 (억, 비우면 최대)',
+    includePoints: '남은 메포를 도착 시세로 환산해 지분에 포함',
+    credited: '도착 자산 (메포 포함)', assets: '도착 자산 합계 (환산분 포함)',
     remainder: '남은 메포',
     marketChange: '시세 손익 (잔여 메포 포함)',
-    myChange: '오빠 메소 증감 (잔여 메포 제외)',
+    myChange: '오빠 지분 증감',
     rateError: '이전액은 억 단위, 두 체결가는 1P 이상으로 입력하세요. 수령 메포와 구매 가능량도 확인하세요.',
-    shareRule: '도착 메소는 출발 지분 비율로 나눕니다. 남은 메포는 계정에 남습니다.',
+    shareRule: '출발 지분 비율로 나눕니다. 포함한 메포는 다시 충전이나 이전으로 기록하지 마세요. 관세는 월드 경매장 이동에서 한 번만 정산하세요.',
     from: '출발 서버',
     to: '도착 서버',
     amount: '이전할 골드',
@@ -487,7 +500,7 @@ const KO: T = {
     oppaAmount: '오빠 지분',
     shareHint: '비워 두면 전액이 오빠 지분입니다. 아야짱 돈만 옮길 때는 0을 입력하세요.',
     oppaFee: '오빠 수수료',
-    oppaReceived: '오빠 도착 골드',
+    oppaReceived: '오빠 도착 지분',
     save: '이전 기록 추가',
     recent: '최근 이전 기록',
     noRecord: '서버 이전 기록이 없습니다.',
@@ -812,11 +825,13 @@ const JA: T = {
     points: '受取ポイント',
     actual: '実際の受取ポイント (任意、手数料控除後)',
     purchased: '実際の購入量 (億、空欄なら最大)',
+    includePoints: '残りのポイントを移動先のレートで換算して持分に含める',
+    credited: '移動後の資産（ポイント込み）', assets: '移動後の資産合計（換算分込み）',
     remainder: '残りのポイント',
     marketChange: 'レート差損益 (残りのポイントを含む)',
-    myChange: '오빠のメル増減 (残りのポイントを除く)',
+    myChange: '오빠の持分の増減',
     rateError: '移動額は億単位、両方の約定価格は1P以上で入力し、受取ポイントと購入可能額を確認してください。',
-    shareRule: '移動先のメルは元の持分比率で分配します。残りのポイントはアカウントに残ります。',
+    shareRule: '元の持分比率で分配します。含めたポイントは再度チャージや移動として記録せず、関税はワールド間オークションで一度だけ精算してください。',
     from: '出発サーバー',
     to: '到着サーバー',
     amount: '移動するゴールド',
@@ -825,7 +840,7 @@ const JA: T = {
     oppaAmount: '오빠持分',
     shareHint: '空欄なら全額が오빠の持分です。아야짱のお金だけを移す場合は0を入力してください。',
     oppaFee: '오빠手数料',
-    oppaReceived: '오빠到着ゴールド',
+    oppaReceived: '移動後の오빠の持分',
     save: '移動記録を追加',
     recent: '最近の移動記録',
     noRecord: 'サーバー移動記録がありません。',
