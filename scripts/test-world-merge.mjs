@@ -9,7 +9,7 @@ const dir = await fs.mkdtemp(path.join(os.tmpdir(), 'maplestore-merge-'))
 const originalNow = Date.now
 const opening = Date.parse('2026-12-17T00:00:00+09:00')
 try {
-  for (const name of ['units', 'mapleServers', 'worldSettlement', 'calculations']) {
+  for (const name of ['units', 'mapleServers', 'worldSettlement', 'calculations', 'mesoMarket']) {
     const source = await fs.readFile(new URL(`../src/lib/${name}.ts`, import.meta.url), 'utf8')
     const js = ts.transpileModule(source, { compilerOptions: { module: ts.ModuleKind.ESNext, target: ts.ScriptTarget.ES2022 } }).outputText
       .replace(/from '(\.\/[^']+)'/g, "from '$1.mjs'")
@@ -50,6 +50,23 @@ try {
   assert.equal(mixed.myClaimOnGirlfriendAccount, 1_744_000_000)
   const { settlementMemo, calculateSettlement } = await import(pathToFileURL(path.join(dir, 'worldSettlement.mjs')))
   const eok = 100_000_000
+  const { marketTransfer } = await import(pathToFileURL(path.join(dir, 'mesoMarket.mjs')))
+  const market = marketTransfer(100 * eok, 40 * eok, 2000, 2100)
+  assert.equal(market.points, 198000)
+  assert.equal(market.pointFee, 2000)
+  assert.equal(market.remainder, 600)
+  assert.equal(market.received, 94 * eok)
+  assert.equal(market.oppaReceived, 37.6 * eok)
+  assert.equal(market.marketChange, -471_420_000)
+  const moved = buildSummary([], [], 4, [{
+    ...fresh[0], oppa_amount_meso: 40 * eok, oppa_fee_meso: market.oppaFee, oppa_received_meso: market.oppaReceived,
+  }])
+  assert.deepEqual(moved.myClaimByServer, { scania: -40 * eok, challengers: 37.6 * eok })
+  assert.equal(marketTransfer(100 * eok, 100 * eok, 2100, 2000).oppaReceived, 103 * eok)
+  assert.equal(marketTransfer(100 * eok, 0, 2000, 2100).oppaReceived, 0)
+  assert.equal(marketTransfer(123 * eok, 123 * eok, 2406, 2431, 294264, 108).remainder, 31716)
+  assert.equal(marketTransfer(100 * eok, 40 * eok, 2000, 2100, undefined, 95), null)
+  assert.equal(marketTransfer(100 * eok, 40 * eok, 2000, 0), null)
   const auction = {
     kind: 'auction', original: 'shared', seller: 'shared', buyer: 'private',
     cost: 50 * eok, price: 70 * eok, feeRate: 5, paid: false, payer: 'mine',

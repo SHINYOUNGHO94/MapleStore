@@ -175,6 +175,16 @@ export type T = {
     oppaAmount: string
     shareHint: string
     oppaFee: string
+    sellRate: string
+    buyRate: string
+    points: string
+    actual: string
+    purchased: string
+    remainder: string
+    marketChange: string
+    myChange: string
+    rateError: string
+    shareRule: string
     oppaReceived: string
     save: string
     recent: string
@@ -458,7 +468,17 @@ const KO: T = {
     challengers: '챌린저스',
     field: '서버',
     title: '서버 골드 이전',
-    desc: '서버 간 골드를 옮길 때 1% 수수료를 자동 차감합니다.',
+    desc: '메소 판매 시 메포 1% 차감 후, 도착 서버의 체결가로 메소를 계산합니다.',
+    sellRate: '출발 · 메소 판매가 (1억당 P)',
+    buyRate: '도착 · 메소 구매가 (1억당 P)',
+    points: '수령 메포',
+    actual: '실제 수령 메포 (선택, 수수료 차감 후)',
+    purchased: '실제 구매량 (억, 비우면 최대)',
+    remainder: '남은 메포',
+    marketChange: '시세 손익 (잔여 메포 포함)',
+    myChange: '오빠 메소 증감 (잔여 메포 제외)',
+    rateError: '이전액은 억 단위, 두 체결가는 1P 이상으로 입력하세요. 수령 메포와 구매 가능량도 확인하세요.',
+    shareRule: '도착 메소는 출발 지분 비율로 나눕니다. 남은 메포는 계정에 남습니다.',
     from: '출발 서버',
     to: '도착 서버',
     amount: '이전할 골드',
@@ -474,7 +494,7 @@ const KO: T = {
     sameError: '출발 서버와 도착 서버가 같습니다.',
     amountError: '이전할 골드를 입력하세요.',
     oppaAmountError: '오빠 지분은 0부터 이전할 금액까지 숫자로 입력하세요.',
-    feeRate: '수수료 1%',
+    feeRate: '메소 판매 수수료',
     loss: '손실',
     transferLedger: '서버 이전 장부',
   },
@@ -786,7 +806,17 @@ const JA: T = {
     challengers: 'チャレンジャーズ',
     field: 'サーバー',
     title: 'サーバーゴールド移動',
-    desc: 'サーバー間でゴールドを移す時、1%手数料を自動で差し引きます。',
+    desc: 'メル売却時にポイントから1%を引き、移動先の約定価格でメルを計算します。',
+    sellRate: '移動元 · メル売却価格 (P/1億)',
+    buyRate: '移動先 · メル購入価格 (P/1億)',
+    points: '受取ポイント',
+    actual: '実際の受取ポイント (任意、手数料控除後)',
+    purchased: '実際の購入量 (億、空欄なら最大)',
+    remainder: '残りのポイント',
+    marketChange: 'レート差損益 (残りのポイントを含む)',
+    myChange: '오빠のメル増減 (残りのポイントを除く)',
+    rateError: '移動額は億単位、両方の約定価格は1P以上で入力し、受取ポイントと購入可能額を確認してください。',
+    shareRule: '移動先のメルは元の持分比率で分配します。残りのポイントはアカウントに残ります。',
     from: '出発サーバー',
     to: '到着サーバー',
     amount: '移動するゴールド',
@@ -802,7 +832,7 @@ const JA: T = {
     sameError: '出発サーバーと到着サーバーが同じです。',
     amountError: '移動するゴールドを入力してください。',
     oppaAmountError: '오빠の持分は0から移動額までの数値で入力してください。',
-    feeRate: '手数料1%',
+    feeRate: 'メル売却時の手数料',
     loss: '損失',
     transferLedger: 'サーバー移動帳簿',
   },
