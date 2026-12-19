@@ -1,4 +1,6 @@
 import JobApplicationsPanel from './JobApplicationsPanel'
+import PurchaseFields from './PurchaseFields'
+import { calculateSettlement, defaultPurchase, settlementMemo, type Purchase } from '../lib/worldSettlement'
 import { LedgerInput } from './SettlementForm'
 import { ledgerLabel, ledgerNote, matchesWorld } from '../lib/ledgerDisplay'
 import { useMemo, useState } from 'react'
@@ -301,7 +303,8 @@ function MobileGoldForm({
   const fallbackAccount = accounts.find(account => !account.is_mine) ?? accounts[0]
   const [date, setDate] = useState(todayInputValue())
   const [server, setServer] = useState<MapleServer>(serverFilter === 'all' ? DEFAULT_MAPLE_SERVER : serverFilter)
-  const [type, setType] = useState<EntryType>('boss_income')
+  const [type, setType] = useState<EntryType | 'purchase'>('boss_income')
+  const [options, setOptions] = useState(defaultPurchase)
   const [deductAuctionFee, setDeductAuctionFee] = useState(false)
   const [accountId, setAccountId] = useState(fallbackAccount?.id ?? '')
   const [eok, setEok] = useState('')
@@ -310,12 +313,16 @@ function MobileGoldForm({
   const [error, setError] = useState('')
   const selectedSettlement = getSettlementInfo(summary, accountId, server)
   const fmt = (value: number) => formatMesoT(value, t.units)
-  const types: EntryType[] = ['boss_income', 'equipment_sale_my_share', 'boss_cost_girlfriend', 'boss_cost_my', 'repay_girlfriend', 'withdraw_my_share']
+  const types: (EntryType | 'purchase')[] = ['boss_income', 'equipment_sale_my_share', 'purchase', 'boss_cost_girlfriend', 'boss_cost_my', 'repay_girlfriend', 'withdraw_my_share']
   const isEquipmentSale = type === 'equipment_sale_my_share'
-  const hasEntryName = type === 'boss_income' || isEquipmentSale
+  const hasEntryName = type === 'boss_income' || isEquipmentSale || type === 'purchase'
   const enteredAmount = toMeso(eok, man)
   const sale = equipmentSaleSettlement(enteredAmount, deductAuctionFee)
-  const amount = isEquipmentSale ? sale.myShare : enteredAmount
+  const purchase: Purchase | null = type === 'purchase' ? {
+    kind: 'purchase', price: enteredAmount, ...options,
+    wallet: accounts.find(a => a.id === accountId)?.is_mine ? 'private' : 'shared',
+  } : null
+  const amount = purchase ? calculateSettlement(purchase, server).cost : isEquipmentSale ? sale.myShare : enteredAmount
 
   function fillSettlement(kind: 'repay' | 'withdraw') {
     const amount = kind === 'repay' ? selectedSettlement.repayable : selectedSettlement.withdrawable
@@ -335,6 +342,10 @@ function MobileGoldForm({
       setError(t.form.amountError)
       return
     }
+    if (purchase && (!Number.isSafeInteger(enteredAmount) || enteredAmount % 10000 !== 0)) {
+      setError(t.settlement.invalid)
+      return
+    }
     if (!accountId) {
       setError(t.form.accountError)
       return
@@ -342,14 +353,15 @@ function MobileGoldForm({
     await onSave({
       occurred_on: date,
       server,
-      entry_type: type,
+      entry_type: type === 'purchase' ? 'adjustment' : type,
       account_id: accountId,
       amount_meso: amount,
       boss_name: hasEntryName ? memo.trim() || null : null,
-      memo: hasEntryName ? null : memo.trim() || null,
+      memo: purchase ? settlementMemo(purchase, '') : hasEntryName ? null : memo.trim() || null,
     })
     setEok('')
     setMan('')
+    setOptions(defaultPurchase)
     setMemo('')
     setError('')
   }
@@ -378,10 +390,10 @@ function MobileGoldForm({
 
       <div>
         <span>{t.form.type}</span>
-        <div className="mobile-chip-grid">
+        <div className="mobile-chip-grid mobile-ledger-types">
           {types.map(item => (
             <button key={item} className={type === item ? 'active' : ''} type="button" onClick={() => setType(item)}>
-              {t.entryTypes[item]}
+              {item === 'purchase' ? t.settlement.purchase : t.entryTypes[item]}
             </button>
           ))}
         </div>
@@ -412,11 +424,12 @@ function MobileGoldForm({
       )}
 
       <div>
-        <span>{isEquipmentSale ? (deductAuctionFee ? t.form.salePrice : t.form.saleProceeds) : t.form.amount}</span>
+        <span>{purchase ? t.settlement.purchasePrice : isEquipmentSale ? (deductAuctionFee ? t.form.salePrice : t.form.saleProceeds) : t.form.amount}</span>
         <div className="mobile-amount-grid">
           <input inputMode="numeric" type="number" min="0" placeholder={t.units.eok} value={eok} onChange={event => setEok(event.target.value)} />
           <input inputMode="numeric" type="number" min="0" placeholder={t.units.man} value={man} onChange={event => setMan(event.target.value)} />
         </div>
+        {purchase && <PurchaseFields t={t} input={purchase} server={server} onChange={setOptions} />}
         {isEquipmentSale && (
           <>
             <label className="account-mine-check mobile-auction-fee">
@@ -430,8 +443,8 @@ function MobileGoldForm({
       </div>
 
       <label>
-        <span>{isEquipmentSale ? t.form.itemName : type === 'boss_income' ? t.form.boss : t.form.memo}</span>
-        <input value={memo} placeholder={isEquipmentSale ? t.form.itemNamePlaceholder : type === 'boss_income' ? t.form.bossPlaceholder : t.form.memoPlaceholder} onChange={event => setMemo(event.target.value)} />
+        <span>{purchase || isEquipmentSale ? t.form.itemName : type === 'boss_income' ? t.form.boss : t.form.memo}</span>
+        <input value={memo} placeholder={purchase || isEquipmentSale ? t.form.itemNamePlaceholder : type === 'boss_income' ? t.form.bossPlaceholder : t.form.memoPlaceholder} onChange={event => setMemo(event.target.value)} />
       </label>
 
       <button className="mobile-primary" type="submit" disabled={saving}>

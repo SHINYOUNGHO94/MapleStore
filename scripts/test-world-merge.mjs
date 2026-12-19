@@ -48,7 +48,7 @@ try {
   assert.deepEqual(mixed.myClaimByServer, { scania: 1_545_000_000, challengers: 199_000_000 })
   assert.deepEqual(mixed.transferFeeByServer, { scania: 4_000_000, challengers: 2_000_000 })
   assert.equal(mixed.myClaimOnGirlfriendAccount, 1_744_000_000)
-  const { settlementMemo, calculateSettlement } = await import(pathToFileURL(path.join(dir, 'worldSettlement.mjs')))
+  const { settlementMemo, calculateSettlement, readSettlement } = await import(pathToFileURL(path.join(dir, 'worldSettlement.mjs')))
   const eok = 100_000_000
   const { marketTransfer, transferShare } = await import(pathToFileURL(path.join(dir, 'mesoMarket.mjs')))
   const market = marketTransfer(100 * eok, 40 * eok, 2000, 2100)
@@ -76,6 +76,27 @@ try {
     ...entry(server, 'adjustment', calculateSettlement(input, server).cost),
     memo: settlementMemo(input, ''), created_at: start,
   })
+  const equipment = { kind: 'purchase', price: 10 * eok, wallet: 'shared' }
+  for (const [includeDuty, payer, total, ayaCost] of [
+    [false, 'mine', 10 * eok, 0],
+    [false, 'joint', 10 * eok, 333_330_000],
+    [true, 'mine', 11 * eok, 0],
+    [true, 'joint', 11 * eok, 366_660_000],
+  ]) {
+    const purchase = { ...equipment, payer, includeDuty }
+    const row = record(purchase)
+    assert.equal(row.amount_meso, total)
+    const restored = readSettlement(row).input
+    assert.deepEqual(restored, purchase)
+    assert.equal(record(restored).amount_meso, total)
+    const summary = buildSummary([row], [], 4)
+    assert.deepEqual(summary.myClaimByServer, { scania: 0, challengers: ayaCost - total })
+    assert.equal(summary.netBossProfit, 0)
+    assert.equal(getSettlementInfo(summary, 'aya', 'challengers').debt, total - ayaCost)
+    const privateBuy = record({ ...purchase, wallet: 'private' }, 'scania')
+    assert.equal(buildSummary([privateBuy], [], 4).myClaimByServer.scania, ayaCost)
+  }
+  console.log('PASS: equipment purchase duty and split combinations, edit, debt and private advance')
   const share = 16_977_640_000
   const settled = (overrides, include = true) =>
     marketTransfer(284 * eok, share, 2311, 2322, 649860, 250, include, overrides)

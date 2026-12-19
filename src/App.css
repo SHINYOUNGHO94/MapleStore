@@ -4172,6 +4172,10 @@ textarea:focus {
   gap: 8px;
 }
 
+.mobile-ledger-types > button:first-child {
+  grid-column: 1 / -1;
+}
+
 .mobile-chip-grid.two {
   grid-template-columns: repeat(2, minmax(0, 1fr));
 }

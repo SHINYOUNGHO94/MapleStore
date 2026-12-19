@@ -17,7 +17,7 @@ type Props = {
 }
 
 export function LedgerInput({ children, ...props }: Props & { children: ReactNode }) {
-  const [mode, setMode] = useState<'regular' | Settlement['kind']>('regular')
+  const [mode, setMode] = useState<'regular' | Exclude<Settlement['kind'], 'purchase'>>('regular')
   const modes = ['regular', 'points', 'auction'] as const
   return <div className="screen-stack">
     <div className="segmented-grid settlement-tabs">
@@ -39,7 +39,7 @@ function valueOf({ eok, man }: Amount) {
 }
 
 export function SettlementForm({ t, accounts, summary, saving, serverFilter, onSave, kind, entry, onCancel }: Props & {
-  kind: Settlement['kind']; entry?: LedgerEntry; onCancel?: () => void
+  kind: Exclude<Settlement['kind'], 'purchase'>; entry?: LedgerEntry; onCancel?: () => void
 }) {
   const s = t.settlement
   const saved = entry && readSettlement(entry)

@@ -3,7 +3,18 @@ import { floorToMan } from './units'
 
 export type Payer = 'mine' | 'aya' | 'joint'
 export type Wallet = 'private' | 'shared' | 'other'
+export type Purchase = {
+  kind: 'purchase'
+  price: number
+  includeDuty: boolean
+  payer: 'mine' | 'joint'
+  wallet: 'shared' | 'private'
+}
+export type PurchaseOptions = Pick<Purchase, 'includeDuty' | 'payer'>
+export const defaultPurchase: PurchaseOptions = { includeDuty: false, payer: 'mine' }
+
 export type Settlement =
+  | Purchase
   | { kind: 'points'; wallet: Wallet; payer: Payer; amount: number }
   | { kind: 'auction'; original: Wallet; seller: Wallet; buyer: Wallet; payer: Payer
       originalPayer?: Payer; cost: number; price: number; feeRate: 3 | 5; paid: boolean; includeDuty?: boolean }
@@ -18,6 +29,13 @@ export function calculateSettlement(input: Settlement, server: MapleServer) {
   function spend(wallet: Wallet, amount: number, world: MapleServer, payer = input.payer) {
     const aya = ayaShare(payer, amount)
     delta[world] += wallet === 'shared' ? aya - amount : aya
+  }
+  if (input.kind === 'purchase') {
+    const duty = input.includeDuty ? floorToMan(input.price / 10) : 0
+    const cost = input.price + duty
+    const ayaCost = ayaShare(input.payer, cost)
+    spend(input.wallet, cost, server)
+    return { delta, duty, cost, ayaCost, fee: 0, received: 0 }
   }
   if (input.kind === 'points') {
     spend(input.wallet, input.amount, server)
@@ -57,6 +75,8 @@ export function readSettlement(entry: LedgerEntry): { input: Settlement; note: s
     const wallet = (value: string) => ['shared', 'private', 'other'].includes(value)
     const valid = (amount: number) => Number.isSafeInteger(amount) && amount > 0 && amount % 10000 === 0
     if (typeof note !== 'string' || !['mine', 'aya', 'joint'].includes(input.payer)) return null
+    if (input.kind === 'purchase' && valid(input.price) && typeof input.includeDuty === 'boolean'
+      && ['shared', 'private'].includes(input.wallet) && input.payer !== 'aya') return { input, note }
     if (input.kind === 'points' && wallet(input.wallet) && valid(input.amount)) return { input, note }
     if (input.kind === 'auction' && valid(input.cost) && valid(input.price) && [3, 5].includes(input.feeRate)
       && (input.originalPayer === undefined || ['mine', 'aya', 'joint'].includes(input.originalPayer))

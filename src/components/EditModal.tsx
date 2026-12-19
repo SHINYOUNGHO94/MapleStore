@@ -21,7 +21,7 @@ export default function EditModal({ t, entry, accounts, saving, onSave, onClose 
       onClick={e => { if (e.target === e.currentTarget) onClose() }}
     >
       <div className="modal-card">
-        {settlement ? (
+        {settlement && settlement.input.kind !== 'purchase' ? (
           <SettlementForm t={t} kind={settlement.input.kind} entry={entry} accounts={accounts} saving={saving} onSave={onSave} onCancel={onClose} />
         ) : <EntryForm
           t={t}

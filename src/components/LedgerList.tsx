@@ -182,7 +182,7 @@ export default function LedgerList({
             <button className={filter === 'all' ? 'selected' : ''} type="button" onClick={() => setFilter('all')}>
               {t.ledger.filterAll}
             </button>
-            {(['points', 'auction'] as const).map(kind => (
+            {(['purchase', 'points', 'auction'] as const).map(kind => (
               <button key={kind} className={filter === kind ? 'selected' : ''} type="button" onClick={() => setFilter(kind)}>
                 {t.settlement[kind]}
               </button>

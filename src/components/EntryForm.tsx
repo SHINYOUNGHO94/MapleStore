@@ -2,6 +2,8 @@ import { useEffect, useState } from 'react'
 import { Save, X } from 'lucide-react'
 import { getSettlementInfo, todayInputValue, type Summary } from '../lib/calculations'
 import { equipmentSaleSettlement, floorToMan, fromMeso, toMeso } from '../lib/units'
+import PurchaseFields from './PurchaseFields'
+import { calculateSettlement, defaultPurchase, type PurchaseOptions, readSettlement, settlementMemo, type Purchase } from '../lib/worldSettlement'
 import BossPicker from './BossPicker'
 import GoldAmountFields from './GoldAmountFields'
 import ItemPicker from './ItemPicker'
@@ -9,10 +11,12 @@ import type { Account, EntryType, LedgerEntry, LedgerEntryDraft, MapleServerFilt
 import { formatMesoT, type T } from '../lib/i18n'
 import { CHALLENGERS_ENABLED, MAPLE_SERVERS, DEFAULT_MAPLE_SERVER, getMapleServerLabel } from '../lib/mapleServers'
 
+type FormEntryType = EntryType | 'purchase'
 type FormState = {
+  options: PurchaseOptions
   occurred_on: string
   server: LedgerEntryDraft['server']
-  entry_type: EntryType
+  entry_type: FormEntryType
   account_id: string
   amountEok: string
   amountMan: string
@@ -29,11 +33,11 @@ type ShareSplit = {
 type TypeGroup = {
   labelKey: 'typeGroupIncome' | 'typeGroupCost' | 'typeGroupSettle'
   tone: 'income' | 'debt' | 'neutral'
-  types: EntryType[]
+  types: FormEntryType[]
 }
 
 const TYPE_GROUPS: TypeGroup[] = [
-  { labelKey: 'typeGroupIncome', tone: 'income', types: ['boss_income', 'equipment_sale_my_share'] },
+  { labelKey: 'typeGroupIncome', tone: 'income', types: ['boss_income', 'equipment_sale_my_share', 'purchase'] },
   { labelKey: 'typeGroupCost', tone: 'debt', types: ['boss_cost_my', 'boss_cost_girlfriend'] },
   { labelKey: 'typeGroupSettle', tone: 'neutral', types: ['repay_girlfriend', 'withdraw_my_share', 'adjustment'] },
 ]
@@ -47,22 +51,26 @@ const CONTRIBUTION_EDIT_GROUP: TypeGroup = {
 function buildInitialForm(accounts: Account[], entry?: LedgerEntry, serverFilter: MapleServerFilter = 'all'): FormState {
   const fallbackAccountId = accounts.find(a => !a.is_mine)?.id ?? accounts[0]?.id ?? ''
   if (entry) {
-    const { eok, man } = fromMeso(Number(entry.amount_meso))
+    const saved = readSettlement(entry)
+    const purchase = saved?.input.kind === 'purchase' ? saved.input : undefined
+    const { eok, man } = fromMeso(purchase?.price ?? Number(entry.amount_meso))
     return {
       occurred_on: entry.occurred_on,
       server: entry.server,
-      entry_type: entry.entry_type,
+      entry_type: purchase ? 'purchase' : entry.entry_type,
+      options: purchase ? { includeDuty: purchase.includeDuty, payer: purchase.payer } : defaultPurchase,
       account_id: entry.account_id,
       amountEok: eok,
       amountMan: man,
       boss_name: entry.boss_name ?? '',
-      memo: entry.memo ?? '',
+      memo: saved?.note ?? entry.memo ?? '',
     }
   }
   return {
     occurred_on: todayInputValue(),
     server: serverFilter === 'all' ? DEFAULT_MAPLE_SERVER : serverFilter,
     entry_type: 'boss_income',
+    options: defaultPurchase,
     account_id: fallbackAccountId,
     amountEok: '',
     amountMan: '',
@@ -116,13 +124,17 @@ export default function EntryForm({ t, accounts, initialEntry, serverFilter = 'a
   const splitEquipmentSale = isEquipmentSale && initialEntry?.entry_type !== 'equipment_sale_my_share'
   const enteredAmount = toMeso(form.amountEok, form.amountMan)
   const sale = equipmentSaleSettlement(enteredAmount, deductAuctionFee)
-  const savedAmount = splitEquipmentSale ? sale.myShare : enteredAmount
+  const purchase: Purchase | null = form.entry_type === 'purchase' ? {
+    kind: 'purchase', price: enteredAmount, ...form.options,
+    wallet: accounts.find(a => a.id === form.account_id)?.is_mine ? 'private' : 'shared',
+  } : null
+  const savedAmount = purchase ? calculateSettlement(purchase, form.server).cost : splitEquipmentSale ? sale.myShare : enteredAmount
   const showBossPicker = isBossIncome && !initialEntry && bossMode === 'preset' && Boolean(onSaveMany)
   const showCostModes = isBorrowedCost && !initialEntry && Boolean(onSaveMany)
   const showItemPicker = showCostModes && costMode === 'items' && Boolean(onSaveMany)
   const showPresetPicker = showBossPicker || showItemPicker
   const showBossNameField = form.entry_type === 'boss_income'
-  const showItemNameField = isEquipmentSale || form.entry_type === 'boss_cost_my' || isBorrowedCost || form.entry_type === 'girlfriend_contribution'
+  const showItemNameField = purchase || isEquipmentSale || form.entry_type === 'boss_cost_my' || isBorrowedCost || form.entry_type === 'girlfriend_contribution'
   const isRepay = form.entry_type === 'repay_girlfriend'
   const isWithdraw = form.entry_type === 'withdraw_my_share'
   const settlement = summary ? getSettlementInfo(summary, form.account_id, form.server) : null
@@ -193,6 +205,10 @@ export default function EntryForm({ t, accounts, initialEntry, serverFilter = 'a
       setError(t.form.amountError)
       return
     }
+    if (purchase && (!Number.isSafeInteger(enteredAmount) || enteredAmount % 10000 !== 0)) {
+      setError(t.settlement.invalid)
+      return
+    }
     if (!form.account_id) {
       setError(t.form.accountError)
       return
@@ -200,11 +216,11 @@ export default function EntryForm({ t, accounts, initialEntry, serverFilter = 'a
     const draft: LedgerEntryDraft = {
       occurred_on: form.occurred_on,
       server: form.server,
-      entry_type: form.entry_type,
+      entry_type: form.entry_type === 'purchase' ? 'adjustment' : form.entry_type,
       account_id: form.account_id,
       amount_meso,
       boss_name: form.boss_name.trim() || null,
-      memo: form.memo.trim() || null,
+      memo: purchase ? settlementMemo(purchase, form.memo.trim()) : form.memo.trim() || null,
     }
     if (shareSplit && isBorrowedCost && onSaveMany && !initialEntry) {
       const itemName = form.boss_name.trim() || t.form.itemName
@@ -285,7 +301,7 @@ export default function EntryForm({ t, accounts, initialEntry, serverFilter = 'a
                       setForm(prev => ({ ...prev, entry_type: type }))
                     }}
                   >
-                    {t.entryTypes[type] ?? type}
+                    {type === 'purchase' ? t.settlement.purchase : t.entryTypes[type] ?? type}
                   </button>
                 ))}
               </div>
@@ -384,7 +400,7 @@ export default function EntryForm({ t, accounts, initialEntry, serverFilter = 'a
           )}
 
           <div className="field">
-            <span>{splitEquipmentSale ? (deductAuctionFee ? t.form.salePrice : t.form.saleProceeds) : isEquipmentSale ? t.form.saleMyShare : t.form.amount}</span>
+            <span>{purchase ? t.settlement.purchasePrice : splitEquipmentSale ? (deductAuctionFee ? t.form.salePrice : t.form.saleProceeds) : isEquipmentSale ? t.form.saleMyShare : t.form.amount}</span>
             <GoldAmountFields
               t={t}
               eok={form.amountEok}
@@ -392,6 +408,8 @@ export default function EntryForm({ t, accounts, initialEntry, serverFilter = 'a
               onEokChange={setAmountEok}
               onManChange={setAmountMan}
             />
+            {purchase && <PurchaseFields t={t} input={purchase} server={form.server}
+              onChange={options => setForm(prev => ({ ...prev, options }))} />}
             {splitEquipmentSale && (
               <>
                 <label className="account-mine-check">
