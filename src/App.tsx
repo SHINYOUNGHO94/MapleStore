@@ -432,6 +432,7 @@ export default function App() {
         status={activeError || toast}
         onLangChange={handleLangChange}
         onSaveLedger={draft => handleAdd(draft)}
+        onSaveBosses={handleAddMany}
         onSaveSettlement={draft => handleAdd(draft, true)}
         onSaveCash={draft => handleAddCash(draft)}
         onServerFilterChange={setServerFilter}

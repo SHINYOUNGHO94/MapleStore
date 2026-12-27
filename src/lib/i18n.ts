@@ -702,6 +702,7 @@ const JA: T = {
     hungsung: '凶星',
     jupiter: 'ユピテル',
     bellona: 'ベロナ',
+    hilde: 'ヒルデ',
   },
   difficultyNames: {
     이지: 'イージー',

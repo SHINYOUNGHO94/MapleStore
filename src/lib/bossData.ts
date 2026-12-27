@@ -1,3 +1,5 @@
+import type { MapleServer } from '../types'
+
 export type BossDifficulty = {
   label: string
   price: number
@@ -126,8 +128,17 @@ export const BOSS_PRESETS: BossPreset[] = [
   ]),
 ]
 
-export function getSortedBossPresets(): BossPreset[] {
-  return [...BOSS_PRESETS].sort((a, b) => minPrice(a) - minPrice(b))
+const challengersEventBosses = [
+  boss('hilde', '힐데', '힐데.png', [
+    ['이지', 200_000_000],
+    ['하드', 450_000_000],
+    ['익스트림', 750_000_000],
+  ]),
+]
+
+export function getSortedBossPresets(server: MapleServer): BossPreset[] {
+  const bosses = server === 'challengers' ? BOSS_PRESETS.concat(challengersEventBosses) : [...BOSS_PRESETS]
+  return bosses.sort((a, b) => minPrice(a) - minPrice(b))
 }
 
 export function getBossImageUrl(image: string) {

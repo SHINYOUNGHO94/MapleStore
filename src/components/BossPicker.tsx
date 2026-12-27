@@ -6,6 +6,7 @@ import { floorToMan } from '../lib/units'
 import type { LedgerEntryDraft, MapleServer } from '../types'
 
 type CartItem = {
+  server: MapleServer
   key: string
   bossName: string
   difficultyLabel: string
@@ -24,15 +25,17 @@ type Props = {
 
 export default function BossPicker({ t, occurredOn, server, accountId, saving, onSaveMany }: Props) {
   const [openBossId, setOpenBossId] = useState<string | null>(null)
-  const [cart, setCart] = useState<CartItem[]>([])
+  const [items, setCart] = useState<CartItem[]>([])
+  const cart = items.filter(item => item.server === server)
   const [duo, setDuo] = useState(false)
-  const bosses = getSortedBossPresets()
+  const bosses = getSortedBossPresets(server)
   const fmt = (v: number) => formatMesoT(v, t.units)
   const total = cart.reduce((sum, item) => sum + item.price, 0)
 
   function addToCart(bossName: string, difficultyLabel: string, price: number) {
     setCart(prev => [...prev, {
       key: `${Date.now()}-${Math.random()}`,
+      server,
       bossName,
       difficultyLabel,
       price: floorToMan(price / (duo ? 2 : 1)),
@@ -46,7 +49,7 @@ export default function BossPicker({ t, occurredOn, server, accountId, saving, o
   }
 
   async function commit() {
-    if (cart.length === 0 || !accountId) return
+    if (saving || cart.length === 0 || !accountId) return
     const drafts: LedgerEntryDraft[] = cart.map(item => ({
       occurred_on: occurredOn,
       server,
@@ -57,7 +60,7 @@ export default function BossPicker({ t, occurredOn, server, accountId, saving, o
       memo: item.duo ? t.form.bossDuo : null,
     }))
     await onSaveMany(drafts)
-    setCart([])
+    setCart(prev => prev.filter(item => !cart.includes(item)))
   }
 
   return (

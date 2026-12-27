@@ -9,7 +9,7 @@ const dir = await fs.mkdtemp(path.join(os.tmpdir(), 'maplestore-merge-'))
 const originalNow = Date.now
 const opening = Date.parse('2026-12-17T00:00:00+09:00')
 try {
-  for (const name of ['units', 'mapleServers', 'worldSettlement', 'calculations', 'mesoMarket', 'consignment', 'financeCalculations', 'ledgerStore', 'financeStore']) {
+  for (const name of ['units', 'mapleServers', 'worldSettlement', 'calculations', 'mesoMarket', 'consignment', 'financeCalculations', 'ledgerStore', 'financeStore', 'bossData']) {
     const source = await fs.readFile(new URL(`../src/lib/${name}.ts`, import.meta.url), 'utf8')
     const js = ts.transpileModule(source, { compilerOptions: { module: ts.ModuleKind.ESNext, target: ts.ScriptTarget.ES2022 } }).outputText
       .replace(/from '(\.\/[^']+)'/g, "from '$1.mjs'")
@@ -19,6 +19,13 @@ try {
   const closed = await import(pathToFileURL(path.join(dir, 'mapleServers.mjs')) + '?closed')
   assert.deepEqual(closed.MAPLE_SERVERS, ['scania'])
   Date.now = () => opening
+  const { getSortedBossPresets } = await import(pathToFileURL(path.join(dir, 'bossData.mjs')))
+  const hilde = getSortedBossPresets('challengers').find(boss => boss.id === 'hilde')
+  assert.deepEqual(hilde.difficulties.map(d => [d.label, d.price]), [
+    ['이지', 200_000_000], ['하드', 450_000_000], ['익스트림', 750_000_000],
+  ])
+  assert.equal(getSortedBossPresets('scania').some(boss => boss.id === 'hilde'), false)
+  await fs.access(new URL('../public/bosses/' + hilde.image, import.meta.url))
   const { buildSummary, getSettlementInfo } = await import(pathToFileURL(path.join(dir, 'calculations.mjs')))
   const worlds = await import(pathToFileURL(path.join(dir, 'mapleServers.mjs')))
   assert.deepEqual(worlds.MAPLE_SERVERS, ['scania', 'challengers'])

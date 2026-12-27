@@ -4314,6 +4314,12 @@ textarea:focus {
 .boss-party-toggle span { display: grid; gap: 5px; }
 .boss-party-toggle small { color: #806974; line-height: 1.5; }
 .boss-party-badge { display: block; margin-top: 4px; color: #c94370; font-size: 0.75rem; }
+.mobile-form .boss-party-toggle { flex-direction: row; }
+.mobile-form .boss-party-toggle input { min-height: 0; padding: 0; width: 20px; }
+.mobile-form .boss-picker { grid-template-columns: minmax(0, 1fr); }
+.mobile-form .boss-list { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.mobile-form .boss-row.open { grid-template-columns: minmax(0, 1fr); }
+.mobile-form .boss-cart { position: static; }
 
 /* Shared application tracker, used by desktop and mobile. */
 .jobs-panel { min-width: 0; }

@@ -1,5 +1,6 @@
 import { HomeSales, HomeSwitch, type HomeStyle } from './HomeSales'
 import JobApplicationsPanel from './JobApplicationsPanel'
+import BossPicker from './BossPicker'
 import PurchaseFields from './PurchaseFields'
 import { calculateSettlement, defaultPurchase, settlementMemo, type Purchase } from '../lib/worldSettlement'
 import { LedgerInput } from './SettlementForm'
@@ -58,6 +59,7 @@ type Props = {
   status: string
   onLangChange: (lang: Lang) => void
   onSaveLedger: (draft: LedgerEntryDraft) => Promise<void>
+  onSaveBosses: (drafts: LedgerEntryDraft[]) => Promise<void>
   onSaveSettlement: (draft: LedgerEntryDraft) => Promise<void>
   onSaveCash: (draft: CashEntryDraft) => Promise<void>
   onServerFilterChange: (server: MapleServerFilter) => void
@@ -79,6 +81,7 @@ export default function MobileApp({
   status,
   onLangChange,
   onSaveLedger,
+  onSaveBosses,
   onSaveSettlement,
   onSaveCash,
   onServerFilterChange,
@@ -138,6 +141,7 @@ export default function MobileApp({
             serverFilter={serverFilter}
             saving={saving}
             onSave={onSaveLedger}
+            onSaveBosses={onSaveBosses}
           />
           </LedgerInput>
         )}
@@ -323,6 +327,7 @@ function MobileHome({
 }
 
 function MobileGoldForm({
+  onSaveBosses,
   t,
   accounts,
   summary,
@@ -336,11 +341,14 @@ function MobileGoldForm({
   serverFilter: MapleServerFilter
   saving: boolean
   onSave: (draft: LedgerEntryDraft) => Promise<void>
+  onSaveBosses: Props['onSaveBosses']
 }) {
   const fallbackAccount = accounts.find(account => !account.is_mine) ?? accounts[0]
   const [date, setDate] = useState(todayInputValue())
   const [server, setServer] = useState<MapleServer>(serverFilter === 'all' ? DEFAULT_MAPLE_SERVER : serverFilter)
   const [type, setType] = useState<EntryType | 'purchase'>('boss_income')
+  const [preset, setPreset] = useState(false)
+  const showPicker = type === 'boss_income' && preset
   const [options, setOptions] = useState(defaultPurchase)
   const [deductAuctionFee, setDeductAuctionFee] = useState(false)
   const [accountId, setAccountId] = useState(fallbackAccount?.id ?? '')
@@ -375,6 +383,7 @@ function MobileGoldForm({
 
   async function submit(event: React.FormEvent) {
     event.preventDefault()
+    if (showPicker) return
     if (!Number.isSafeInteger(amount) || amount <= 0) {
       setError(t.form.amountError)
       return
@@ -445,6 +454,12 @@ function MobileGoldForm({
         </select>
       </label>
 
+      {type === 'boss_income' && <div className="mobile-chip-grid two">
+        <button type="button" className={preset ? 'active' : ''} onClick={() => setPreset(true)}>{t.form.bossPresetMode}</button>
+        <button type="button" className={!preset ? 'active' : ''} onClick={() => setPreset(false)}>{t.form.bossManualMode}</button>
+      </div>}
+      {showPicker ? <BossPicker t={t} occurredOn={date} server={server} accountId={accountId}
+        saving={saving} onSaveMany={onSaveBosses} /> : <>
       {(type === 'repay_girlfriend' || type === 'withdraw_my_share') && (
         <div className="mobile-settlement-panel">
           <MobileInfoRow label={t.server.field} value={getMapleServerLabel(t, server)} />
@@ -487,6 +502,7 @@ function MobileGoldForm({
       <button className="mobile-primary" type="submit" disabled={saving}>
         {saving ? t.form.saving : t.form.add}
       </button>
+      </>}
     </form>
   )
 }
