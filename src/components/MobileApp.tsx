@@ -39,6 +39,8 @@ import { CHALLENGERS_ENABLED, DEFAULT_MAPLE_SERVER, getMapleServerLabel, MAPLE_S
 type MobileTab = 'jobs' | 'home' | 'gold' | 'cash' | 'records' | 'transfer'
 
 type Props = {
+  salesPanel: React.ReactNode
+  heldCashPanel: React.ReactNode
   transferPanel: React.ReactNode
   t: T
   lang: Lang
@@ -60,7 +62,7 @@ type Props = {
 }
 
 export default function MobileApp({
-  transferPanel,
+  salesPanel, heldCashPanel, transferPanel,
   t,
   lang,
   fullSummary,
@@ -124,7 +126,7 @@ export default function MobileApp({
           <button className="mobile-primary" type="button" onClick={() => setTab('transfer')}>{t.tabs.transfer}</button>
         )}
         {tab === 'gold' && (
-          <LedgerInput summary={fullSummary} t={t} accounts={accounts} saving={saving} serverFilter={serverFilter} onSave={onSaveSettlement}>
+          <LedgerInput salesPanel={salesPanel} summary={fullSummary} t={t} accounts={accounts} saving={saving} serverFilter={serverFilter} onSave={onSaveSettlement}>
           <MobileGoldForm
             t={t}
             accounts={accounts}
@@ -135,6 +137,7 @@ export default function MobileApp({
           />
           </LedgerInput>
         )}
+        {tab === 'cash' && heldCashPanel}
         {tab === 'cash' && (
           <MobileCashForm
             t={t}
@@ -236,6 +239,7 @@ function MobileHome({
             t={t}
             server={server}
             claimLabel={claimLabel}
+            held={fullSummary.ayaHeld[server].toLocaleString('ko-KR') + t.units.raw}
             {...walletBalance(fullSummary.myClaimByServer[server], fullSummary.debtByServer[server])}
             fmt={fmt}
           />
@@ -663,12 +667,13 @@ function MobileRecords({
 }
 
 function MobileServerWallet({
-  t, server, claimLabel, claim, debt, fmt,
+  t, server, claimLabel, claim, held, debt, fmt,
 }: {
   t: T
   server: MapleServer
   claimLabel: string
   claim: number
+  held: string
   debt: number
   fmt: (value: number) => string
 }) {
@@ -681,6 +686,7 @@ function MobileServerWallet({
       </div>
       <div className="mobile-server-wallet-lines">
         <MobileInfoRow label={claimLabel} value={fmt(claim)} />
+        <MobileInfoRow label={t.sales.total} value={held} />
         <MobileInfoRow label={t.dashboard.debtToGf} value={fmt(debt)} />
         <MobileInfoRow label={t.dashboard.myNetWorth} value={fmt(net)} />
       </div>

@@ -1,5 +1,6 @@
-import type { Account, LedgerEntry, MapleServer, MapleServerFilter, ServerTransfer } from '../types'
+import type { Account, CashEntry, LedgerEntry, MapleServer, MapleServerFilter, ServerTransfer } from '../types'
 import { floorToMan } from './units'
+import { heldBalances, readListing } from './consignment'
 import { calculateSettlement, readSettlement } from './worldSettlement'
 import { MAPLE_SERVERS, getEffectiveMapleServer } from './mapleServers'
 
@@ -31,6 +32,7 @@ export type Summary = {
   debtToGirlfriend: number
   myClaimOnGirlfriendAccount: number
   myClaimByAccount: Record<string, number>
+  ayaHeld: Record<MapleServer, number>
   myClaimByServer: Record<MapleServer, number>
   debtByServer: Record<MapleServer, number>
   bossIncomeByServer: Record<MapleServer, number>
@@ -93,6 +95,7 @@ export function buildSummary(
   resetDay = DEFAULT_RESET_DAY,
   transfers: ServerTransfer[] = [],
   serverFilter: MapleServerFilter = 'all',
+  cash: CashEntry[] = [],
 ): Summary {
   const thisWeekStart = getWeekStartDate(todayInputValue(), resetDay)
   const mineAccountIds = new Set(accounts.filter(a => a.is_mine).map(a => a.id))
@@ -112,6 +115,7 @@ export function buildSummary(
     debtToGirlfriend: 0,
     myClaimOnGirlfriendAccount: 0,
     myClaimByAccount: {},
+    ayaHeld: heldBalances(entries, cash),
     myClaimByServer: byServer(),
     debtByServer: byServer(),
     bossIncomeByServer: byServer(),
@@ -133,6 +137,7 @@ export function buildSummary(
 
   for (const entry of entries) {
     const server = getEffectiveMapleServer(entry.server, entry.created_at)
+    if (readListing(entry)) continue
     const settlement = readSettlement(entry)
     if (settlement) {
       const { delta } = calculateSettlement(settlement.input, server)

@@ -11,6 +11,7 @@ import type {
 } from '../types'
 import { normalizeMapleServer } from './mapleServers'
 import { floorToMan } from './units'
+import { isHeldSale } from './consignment'
 
 const cashTable = 'cash_entries'
 const lostArkTable = 'lostark_entries'
@@ -149,7 +150,7 @@ function normalizeCashEntry(entry: Partial<CashEntry>): CashEntry {
     currency: normalizeCurrency(entry.currency),
     amount_cash: Math.max(0, Math.floor(Number(entry.amount_cash ?? 0))),
     maple_server: entry.maple_server ? normalizeMapleServer(entry.maple_server) : null,
-    sold_meso: entry.sold_meso == null ? null : floorToMan(Number(entry.sold_meso)),
+    sold_meso: entry.sold_meso == null ? null : isHeldSale(entry) ? Number(entry.sold_meso) : floorToMan(Number(entry.sold_meso)),
     linked_ledger_entry_id: entry.linked_ledger_entry_id ? String(entry.linked_ledger_entry_id) : null,
     memo: entry.memo?.trim() || null,
     created_at: String(entry.created_at ?? new Date().toISOString()),

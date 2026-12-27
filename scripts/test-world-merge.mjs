@@ -9,7 +9,7 @@ const dir = await fs.mkdtemp(path.join(os.tmpdir(), 'maplestore-merge-'))
 const originalNow = Date.now
 const opening = Date.parse('2026-12-17T00:00:00+09:00')
 try {
-  for (const name of ['units', 'mapleServers', 'worldSettlement', 'calculations', 'mesoMarket']) {
+  for (const name of ['units', 'mapleServers', 'worldSettlement', 'calculations', 'mesoMarket', 'consignment', 'financeCalculations', 'ledgerStore', 'financeStore']) {
     const source = await fs.readFile(new URL(`../src/lib/${name}.ts`, import.meta.url), 'utf8')
     const js = ts.transpileModule(source, { compilerOptions: { module: ts.ModuleKind.ESNext, target: ts.ScriptTarget.ES2022 } }).outputText
       .replace(/from '(\.\/[^']+)'/g, "from '$1.mjs'")
@@ -97,6 +97,60 @@ try {
     assert.equal(buildSummary([privateBuy], [], 4).myClaimByServer.scania, ayaCost)
   }
   console.log('PASS: equipment purchase duty and split combinations, edit, debt and private advance')
+  const { proceeds, listingFields, listingTotals, readListing, heldDeposit, cashSplit, heldBalances } =
+    await import(pathToFileURL(path.join(dir, 'consignment.mjs')))
+  const { buildCashSummary } = await import(pathToFileURL(path.join(dir, 'financeCalculations.mjs')))
+  const lot = { price: 5003000, count: 150, rate: 3, closed: false, sales: [] }
+  const rowFor = item => ({ ...income, ...listingFields(item), boss_name: '조각' })
+  const sale39 = { date: '2026-12-19', price: lot.price, count: 39, rate: 3, net: proceeds(lot.price, 39, 3) }
+  const partialLot = { ...lot, sales: [sale39] }
+  const row39 = rowFor(partialLot)
+  assert.equal(lot.price * lot.count, 750450000)
+  assert.equal(sale39.net, 189263490)
+  assert.equal(heldBalances([rowFor(lot)], []).challengers, 0)
+  assert.deepEqual(listingTotals(readListing(row39)), { sold: 39, remaining: 111, net: sale39.net, done: false })
+  assert.equal(listingTotals({ ...partialLot, price: 6000000 }).net, sale39.net)
+  assert.throws(() => rowFor({ ...partialLot, count: 38 }))
+  assert.equal(listingTotals({ ...lot, sales: [sale39, { ...sale39, count: 111, net: proceeds(lot.price, 111, 3) }] }).done, true)
+  const fullLot = rowFor({ ...lot, count: 1, price: 31 * eok, sales: [{ ...sale39, price: 31 * eok, count: 1, net: 30 * eok }] })
+  const splitCash = cashSplit(30 * eok, 150 * eok, 300000)
+  assert.deepEqual(splitCash, { portion: 30 * eok, deposit: 60000, after: 0 })
+  assert.equal(cashSplit(30 * eok, 150 * eok, 300000, 10 * eok).deposit, 20000)
+  assert.equal(cashSplit(30 * eok, 10 * eok, 20000).after, 20 * eok)
+  assert.equal(cashSplit(30 * eok, 10 * eok, 20000, 11 * eok), null)
+  assert.equal(cashSplit(30 * eok, 150 * eok, 300000, 32 * eok), null)
+  const deposit = { ...heldDeposit('2026-12-19', 'challengers', 'KRW', 150 * eok, 300000, splitCash, ''), created_at: start }
+  const book = [income, fullLot, { ...row39, server: 'scania' }]
+  const withSale = buildSummary(book, [], 4, [], 'all', [deposit])
+  assert.equal(withSale.myClaimOnGirlfriendAccount, income.amount_meso)
+  assert.equal(withSale.netBossProfit, income.amount_meso)
+  assert.equal(withSale.debtToGirlfriend, 0)
+  assert.deepEqual(withSale.ayaHeld, { scania: sale39.net, challengers: 0 })
+  assert.equal(heldBalances(book, []).challengers, 30 * eok)
+  assert.equal(heldBalances(book, [{ ...deposit, memo: null }]).challengers, 30 * eok)
+  assert.equal(buildCashSummary([deposit]).ownerBalances.aya.KRW, 60000)
+  assert.equal(buildCashSummary([deposit]).ownerBalances.oppa.KRW, 0)
+  console.log('PASS: partial sales, isolated wallets, server balances, proportional cash and reversal')
+  await fs.writeFile(path.join(dir, 'supabase.mjs'), 'export const supabase = null')
+  await fs.writeFile(path.join(dir, 'accountStore.mjs'), "export const DEFAULT_GIRLFRIEND_ACCOUNT_ID='aya', DEFAULT_MINE_ACCOUNT_ID='mine'")
+  const memory = new Map()
+  globalThis.window = { crypto: globalThis.crypto, localStorage: { getItem: key => memory.get(key), setItem: (key, val) => memory.set(key, val) } }
+  const ledgerStore = await import(pathToFileURL(path.join(dir, 'ledgerStore.mjs')))
+  const cashStore = await import(pathToFileURL(path.join(dir, 'financeStore.mjs')))
+  const registered = await ledgerStore.addLedgerEntry({ ...rowFor(lot), id: 'piece', server: 'scania' })
+  const partialDraft = { ...row39, id: 'piece', server: 'scania' }
+  await ledgerStore.updateLedgerEntry('piece', partialDraft, registered.memo)
+  await assert.rejects(ledgerStore.updateLedgerEntry('piece', partialDraft, registered.memo))
+  const stored = await ledgerStore.loadLedgerEntries()
+  assert.equal(heldBalances(stored, []).scania, sale39.net)
+  const cashDraft = heldDeposit('2026-12-19', 'scania', 'KRW', sale39.net, 2000,
+    cashSplit(sale39.net, sale39.net, 2000), '')
+  await cashStore.addCashEntry({ ...cashDraft, id: 'cash' })
+  assert.equal(heldBalances(stored, await cashStore.loadCashEntries()).scania, 0)
+  await cashStore.deleteCashEntry('cash')
+  assert.equal(heldBalances(stored, await cashStore.loadCashEntries()).scania, sale39.net)
+  delete globalThis.window
+  console.log('PASS: local reload, stale sale protection and cash deletion to the last meso')
   const share = 16_977_640_000
   const settled = (overrides, include = true) =>
     marketTransfer(284 * eok, share, 2311, 2322, 649860, 250, include, overrides)

@@ -16,18 +16,18 @@ type Props = {
   onSave: (draft: LedgerEntryDraft) => Promise<void>
 }
 
-export function LedgerInput({ children, ...props }: Props & { children: ReactNode }) {
-  const [mode, setMode] = useState<'regular' | Exclude<Settlement['kind'], 'purchase'>>('regular')
-  const modes = ['regular', 'points', 'auction'] as const
+export function LedgerInput({ children, salesPanel, ...props }: Props & { children: ReactNode; salesPanel: ReactNode }) {
+  const [mode, setMode] = useState<'regular' | 'sales' | Exclude<Settlement['kind'], 'purchase'>>('regular')
+  const modes = ['regular', 'points', 'auction', 'sales'] as const
   return <div className="screen-stack">
     <div className="segmented-grid settlement-tabs">
       {modes.map(value => (
         <button key={value} type="button" className={value === mode ? 'selected' : ''} onClick={() => setMode(value)}>
-          {props.t.settlement[value]}
+          {value === 'sales' ? props.t.sales.tab : props.t.settlement[value]}
         </button>
       ))}
     </div>
-    {mode === 'regular' ? children : <SettlementForm key={mode} {...props} kind={mode} />}
+    {mode === 'sales' ? salesPanel : mode === 'regular' ? children : <SettlementForm key={mode} {...props} kind={mode} />}
   </div>
 }
 

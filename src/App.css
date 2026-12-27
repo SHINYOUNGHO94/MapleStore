@@ -3112,7 +3112,7 @@ textarea:focus {
 
 .server-wallet-lines {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 10px;
 }
 
@@ -4346,4 +4346,44 @@ textarea:focus {
   .jobs-list li { flex-direction: column; }
   .jobs-heading { flex-wrap: wrap; }
   .jobs-panel button { min-height: 42px; }
+}
+
+.mvp-panel {
+  min-width: 0;
+  margin-bottom: 16px;
+  padding: clamp(14px, 2vw, 24px);
+  border: 1px solid #f1dce4;
+  border-radius: 20px;
+  background: #fffafb;
+  color: #422e38;
+  font-size: .92rem;
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+.mvp-panel h2, .mvp-panel summary { margin: 0; font-size: 1.05rem; font-weight: 850; }
+.mvp-panel summary { cursor: pointer; padding: 6px 0; }
+.mvp-panel p, .mvp-panel small { color: #795d69; line-height: 1.5; }
+.mvp-panel [role=alert] { color: #aa243e; }
+.mvp-columns, .mvp-box, .mvp-list, .mvp-panel label { display: grid; min-width: 0; gap: 12px; align-content: start; }
+.mvp-columns { grid-template-columns: minmax(280px, 2fr) minmax(0, 3fr); align-items: start; }
+.mvp-box { padding: 16px; background: white; border: 1px solid #f1dce4; border-radius: 16px; }
+.mvp-panel label { gap: 5px; font-size: .85rem; font-weight: 700; }
+.mvp-panel input, .mvp-panel select, .mvp-panel button {
+  min-width: 0; min-height: 42px; padding: 8px; border-radius: 10px; font: inherit;
+}
+.mvp-panel input, .mvp-panel select { border: 1px solid #e6d4db; width: 100%; background: #fff; color: #332a30; }
+.mvp-panel button:not(.primary-button) { color: #684651; background: white; border: 1px solid #e6d4db; }
+.mvp-panel button[aria-pressed=true] { background: #ffe0ea; border-color: #ef99b2; color: #972f54; font-weight: 800; }
+.mvp-amount { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; min-width: 0; margin: 0; padding: 0; border: none; }
+.mvp-amount legend { margin-bottom: 6px; font-weight: 800; }
+.mvp-row, .mvp-total { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: space-between; }
+.mvp-row > button, .mvp-row > label { flex: 1 1 70px; }
+.mvp-total { margin: 12px 0; padding: 14px; background: #ffeaf0; border-radius: 12px; }
+.mvp-total strong { font-size: 1.1rem; }
+.mvp-panel progress { width: 100%; height: 10px; accent-color: #ce517a; }
+@media (max-width: 760px) {
+  .mvp-columns { grid-template-columns: minmax(0,1fr); }
+  .mvp-box { padding: 12px; }
+  .mvp-panel input, .mvp-panel select { font-size: 16px; }
+  .segmented-grid.settlement-tabs:has(> :nth-child(4)) { grid-template-columns: repeat(2,minmax(0,1fr)); }
 }

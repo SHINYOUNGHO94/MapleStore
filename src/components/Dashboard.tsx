@@ -97,6 +97,7 @@ export default function Dashboard({
             t={t}
             server={server}
             claimLabel={claimLabel}
+            held={fullSummary.ayaHeld[server].toLocaleString('ko-KR') + t.units.raw}
             {...walletBalance(fullSummary.myClaimByServer[server], fullSummary.debtByServer[server])}
             fmt={fmt}
           />
@@ -201,12 +202,13 @@ export default function Dashboard({
 }
 
 function ServerWalletCard({
-  t, server, claimLabel, claim, debt, fmt,
+  t, server, claimLabel, claim, held, debt, fmt,
 }: {
   t: T
   server: MapleServer
   claimLabel: string
   claim: number
+  held: string
   debt: number
   fmt: (value: number) => string
 }) {
@@ -226,6 +228,10 @@ function ServerWalletCard({
         <div>
           <span>{claimLabel}</span>
           <strong>{fmt(claim)}</strong>
+        </div>
+        <div>
+          <span>{t.sales.total}</span>
+          <strong>{held}</strong>
         </div>
         <div>
           <span>{t.dashboard.debtToGf}</span>

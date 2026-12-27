@@ -1,3 +1,7 @@
+import { ConsignmentCash, ConsignmentPanel } from './components/ConsignmentPanel'
+import { readListing, heldBalances } from './lib/consignment'
+import { loadCashEntries } from './lib/financeStore'
+import { loadLedgerEntries } from './lib/ledgerStore'
 import JobApplicationsPanel from './components/JobApplicationsPanel'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { ArrowRightLeft, BriefcaseBusiness, BookOpen, CircleDollarSign, Database, Home, Plus, Settings, Swords } from 'lucide-react'
@@ -45,7 +49,7 @@ export default function App() {
 
   const t = getT(lang)
   const { entries: storedEntries, loading, error, refresh, add, addMany, update, remove, importEntries } = useLedger()
-  const entries = useMemo(() => storedEntries.map(entry => ({ ...entry, server: getEffectiveMapleServer(entry.server, entry.created_at) })), [storedEntries])
+  const allEntries = useMemo(() => storedEntries.map(entry => ({ ...entry, server: getEffectiveMapleServer(entry.server, entry.created_at) })), [storedEntries])
   const {
     accounts,
     loading: accountsLoading,
@@ -58,6 +62,7 @@ export default function App() {
     entries: storedCashEntries,
     loading: cashLoading,
     error: cashError,
+    refresh: refreshCash,
     add: addCash,
     remove: removeCash,
   } = useCashLedger()
@@ -77,9 +82,10 @@ export default function App() {
     remove: removeTransfer,
   } = useServerTransfers()
 
+  const entries = useMemo(() => allEntries.filter(entry => !readListing(entry)), [allEntries])
   const fullSummary = useMemo(
-    () => buildSummary(entries, accounts, resetDay, transferEntries, 'all'),
-    [entries, accounts, resetDay, transferEntries],
+    () => buildSummary(allEntries, accounts, resetDay, transferEntries, 'all', cashEntries),
+    [allEntries, accounts, resetDay, transferEntries, cashEntries],
   )
   const cashSummary = useMemo(() => buildCashSummary(cashEntries), [cashEntries])
   const weekStart = getWeekStartDate(todayInputValue(), resetDay)
@@ -293,7 +299,7 @@ export default function App() {
       showToast(t.settings.accountLastError)
       return
     }
-    if (entries.some(e => e.account_id === id)) {
+    if (allEntries.some(e => e.account_id === id)) {
       showToast(t.settings.accountInUse)
       return
     }
@@ -332,6 +338,40 @@ export default function App() {
     }
   }
 
+  const salesProps = {
+    t, balances: fullSummary.ayaHeld,
+    initial: serverFilter === 'all' ? DEFAULT_MAPLE_SERVER : serverFilter,
+    busy: saving || loading || accountsLoading || cashLoading,
+    refresh: () => { void refresh(); void refreshCash() },
+  }
+  async function saveSale(operation: () => Promise<unknown>) {
+    setSaving(true)
+    try {
+      await operation()
+      showToast(t.toast.saved)
+    } finally {
+      setSaving(false)
+    }
+  }
+  async function verifyBalance(world: LedgerEntry['server']) {
+    const [ledger, cash] = await Promise.all([loadLedgerEntries(), loadCashEntries()])
+    if (heldBalances(ledger, cash)[world] !== fullSummary.ayaHeld[world]) {
+      salesProps.refresh()
+      throw new Error(t.sales.failure)
+    }
+  }
+  const salesPanel = <ConsignmentPanel {...salesProps} entries={allEntries}
+    account={(accounts.find(a => a.is_mine) ?? accounts[0])?.id}
+    save={(draft, entry) => saveSale(async () => {
+      if (!entry) return add(draft)
+      if (draft.amount_meso < entry.amount_meso) await verifyBalance(draft.server)
+      return update(entry.id, draft, entry.memo!)
+    })} />
+  const heldCashPanel = <ConsignmentCash {...salesProps} save={draft => saveSale(async () => {
+    await verifyBalance(draft.maple_server!)
+    await addCash(draft)
+  })} />
+
   const transferPanel = CHALLENGERS_ENABLED && (
     <ServerTransferPanel
       t={t}
@@ -349,6 +389,8 @@ export default function App() {
     return (
       <MobileApp
         transferPanel={transferPanel}
+        salesPanel={salesPanel}
+        heldCashPanel={heldCashPanel}
         t={t}
         lang={lang}
         fullSummary={fullSummary}
@@ -485,7 +527,7 @@ export default function App() {
             />
           )}
           {activeTab === 'add' && (
-            <LedgerInput summary={fullSummary} t={t} accounts={accounts} saving={saving} serverFilter={serverFilter} onSave={draft => handleAdd(draft, true)}>
+            <LedgerInput salesPanel={salesPanel} summary={fullSummary} t={t} accounts={accounts} saving={saving} serverFilter={serverFilter} onSave={draft => handleAdd(draft, true)}>
             <EntryForm
               t={t}
               accounts={accounts}
@@ -498,6 +540,7 @@ export default function App() {
             </LedgerInput>
           )}
           {activeTab === 'transfer' && transferPanel}
+          {activeTab === 'cash' && heldCashPanel}
           {activeTab === 'cash' && (
             <CashBankPanel
               t={t}

@@ -1,3 +1,4 @@
+import { KO_SALES, JA_SALES } from './consignmentI18n'
 import { KO_JOBS, JA_JOBS } from './jobI18n'
 export type Lang = 'ko' | 'ja'
 
@@ -50,6 +51,7 @@ const settlementJa: typeof settlementKo = {
 
 export type T = {
   settlement: typeof settlementKo
+  sales: typeof KO_SALES
   jobs: typeof KO_JOBS
   header: { eyebrow: string; title: string; brand: string; appTitle: string; cheer: string }
   tabs: { home: string; add: string; transfer: string; cash: string; lostark: string; ledger: string; settings: string }
@@ -348,6 +350,7 @@ export type T = {
 }
 
 const KO: T = {
+  sales: KO_SALES,
   jobs: KO_JOBS,
   settlement: settlementKo,
   header: { eyebrow: 'MapleStore', title: '주간보스 정산장', brand: '아야짱', appTitle: '가계부', cheer: '오늘도\n화이팅!' },
@@ -657,6 +660,7 @@ const KO: T = {
 
 const JA: T = {
   ...KO,
+  sales: JA_SALES,
   jobs: JA_JOBS,
   settlement: settlementJa,
   header: { eyebrow: 'MapleStore', title: '週間ボス精算帳', brand: '아야짱', appTitle: '家計簿', cheer: '今日も\nファイト!' },

@@ -1,3 +1,4 @@
+import { listingRevision } from './consignment'
 import { supabase } from './supabase'
 import { DEFAULT_GIRLFRIEND_ACCOUNT_ID, DEFAULT_MINE_ACCOUNT_ID } from './accountStore'
 import type { LedgerEntry, LedgerEntryDraft } from '../types'
@@ -67,12 +68,18 @@ export async function addLedgerEntries(drafts: LedgerEntryDraft[]) {
   return created
 }
 
-export async function updateLedgerEntry(id: string, draft: LedgerEntryDraft): Promise<LedgerEntry> {
+export async function updateLedgerEntry(id: string, draft: LedgerEntryDraft, expectedMemo?: string): Promise<LedgerEntry> {
   if (supabase) {
-    const { data, error } = await supabase
+    const query = supabase
       .from(tableName)
       .update(draft)
       .eq('id', id)
+    if (expectedMemo !== undefined) {
+      const revision = listingRevision(expectedMemo)
+      if (revision) query.like('memo', revision + '%')
+      else query.eq('memo', expectedMemo)
+    }
+    const { data, error } = await query
       .select()
       .single()
     if (error) throw new Error(error.message)
@@ -82,6 +89,7 @@ export async function updateLedgerEntry(id: string, draft: LedgerEntryDraft): Pr
   const entries = loadLocalEntries()
   const idx = entries.findIndex((e) => e.id === id)
   if (idx === -1) throw new Error('기록을 찾을 수 없습니다.')
+  if (expectedMemo !== undefined && entries[idx].memo !== expectedMemo) throw new Error('Listing changed')
   const updated: LedgerEntry = { ...entries[idx], ...draft }
   const next = sortEntries(entries.map((e, i) => (i === idx ? updated : e)))
   saveLocalEntries(next)

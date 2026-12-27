@@ -1,3 +1,4 @@
+import { isHeldSale } from '../lib/consignment'
 import { Trash2 } from 'lucide-react'
 import { formatCash, formatLostArkGold, formatNumber } from '../lib/format'
 import { formatMesoT, type T } from '../lib/i18n'
@@ -30,7 +31,7 @@ export default function FinanceEntryRow(props: Props) {
     const directionLabel = entry.direction === 'deposit' ? t.finance.deposit : t.finance.withdraw
     const cashLabel = { KRW: t.finance.won, JPY: t.finance.yen }
     const saleText = entry.game === 'maple' && entry.sold_meso
-      ? ` · ${getMapleServerLabel(t, entry.maple_server ?? 'challengers')} ${formatMesoT(entry.sold_meso, t.units)}`
+      ? ` · ${getMapleServerLabel(t, entry.maple_server ?? 'challengers')} ${isHeldSale(entry) ? entry.sold_meso.toLocaleString('ko-KR') + t.units.raw : formatMesoT(entry.sold_meso, t.units)}`
       : ''
 
     return (

@@ -49,8 +49,8 @@ export function useLedger() {
     return created
   }, [])
 
-  const update = useCallback(async (id: string, draft: LedgerEntryDraft) => {
-    const updated = await updateLedgerEntry(id, draft)
+  const update = useCallback(async (id: string, draft: LedgerEntryDraft, expectedMemo?: string) => {
+    const updated = await updateLedgerEntry(id, draft, expectedMemo)
     setEntries(prev => sortEntries(prev.map(e => (e.id === id ? updated : e))))
     return updated
   }, [])
