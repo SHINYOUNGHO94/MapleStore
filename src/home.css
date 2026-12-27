@@ -1,0 +1,158 @@
+/* Opt-in home styles are scoped so the original dashboard remains available. */
+.home-switch, .peach-tools, .pocket-top, .pocket-next, .pocket-title span {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+.home-switch {
+  width: fit-content;
+  min-height: 32px;
+  margin-top: 9px;
+  border: 1px solid #edd6df;
+  background: #fff;
+  border-radius: 99px;
+  color: #83546a;
+  padding: 6px 12px;
+  font: inherit;
+  font-size: .78rem;
+  font-weight: 800;
+}
+.peach-tools { justify-content: space-between; color: #5c394d; }
+.peach-tools .home-switch { margin: 0 0 0 auto; }
+.peach-home {
+  --berry: #b23762;
+  --plum: #482d42;
+  font-variant-numeric: tabular-nums;
+}
+.peach-home :is(.ipch-hero, .server-wallet-card, .ipch-panel, .server-flow-card, .ipch-records-panel, .mobile-panel, .mobile-server-wallet) {
+  border-radius: 22px;
+  box-shadow: 0 6px 18px #8d50600c;
+  border-color: #f1dde3;
+}
+.peach-home .ipch-hero {
+  background: radial-gradient(circle at 96% 50%, #fff9 0 85px, transparent 86px),
+              linear-gradient(110deg, #fff 3%, #fff0f2 66%, #ffe3ed);
+  padding-block: 18px;
+}
+.peach-home .ipch-hero p { color: #8a6574; }
+.peach-home .server-filter-select { width: auto; }
+.peach-home .ipch-hero-mascot, .pocket-title img, .peach-home .ipch-note-line img {
+  mix-blend-mode: multiply;
+  mask-image: radial-gradient(ellipse, black 56%, transparent 72%);
+}
+.app-shell:has(.peach-home) .app-footer-wave { opacity: .38; height: 34px; background-size: auto 34px; }
+.app-shell:has(.peach-home) .sidebar-cheer-card { border-radius: 20px; }
+.app-shell:has(.peach-home) .brand-mark { border-radius: 14px; }
+.peach-home .ipch-hero-actions { flex-wrap: wrap; justify-content: flex-end; gap: 9px; }
+.peach-home :is(.ipch-hero h2, .ipch-panel h2, .section-heading h2, .mobile-section-head h2) { color: var(--plum); }
+.peach-home :is(.ipch-date-pill,.ipch-new-button,.server-filter-select,.ipch-fund-list) { border-radius: 15px; }
+.peach-home :is(.server-wallet-card,.mobile-server-wallet):first-child {
+  background: linear-gradient(125deg,#fff2ef,#fff 66%);
+}
+.peach-home :is(.server-wallet-card,.mobile-server-wallet):nth-child(2) {
+  background: linear-gradient(125deg,#f3efff,#fff 66%);
+  border-color:#e4daf7;
+}
+.peach-home .server-wallet-lines div { background: #ffffffbf; }
+.peach-home .server-wallet-lines span { min-height: 0; }
+.peach-home .server-wallet-card { padding: 17px 20px; }
+.peach-home .server-wallet-head { margin-bottom: 12px; }
+.peach-home .server-wallet-lines div:nth-child(2) { background: #fff6e4; border-color: #f5e5cb; }
+.peach-home :is(.server-wallet-card, .mobile-server-wallet):nth-child(2) .server-wallet-lines div:nth-child(2) {
+  background: #f6f2ff; border-color: #e8defa;
+}
+.aya-pocket {
+  display: grid;
+  grid-template-columns: minmax(230px, .94fr) repeat(2, minmax(0, 1fr));
+  gap: 14px;
+  border-radius: 24px;
+  padding: 16px;
+  background: radial-gradient(#fffc 1px, transparent 1.6px) 0 0/15px 15px,
+              linear-gradient(118deg, #ffe3ea, #fff0df 53%, #ede7ff);
+  border: 1px solid #f5d5db;
+  color: var(--plum);
+}
+.pocket-title { display: flex; align-items: center; position: relative; padding-left: 8px; min-height: 110px; }
+.pocket-title > div { z-index: 1; max-width: 62%; }
+.pocket-title h2 { font-size: 1.15rem; line-height: 1.4; margin: 6px 0; word-break: keep-all; }
+.pocket-title span { color: #ac3d62; font-size: .82rem; font-weight: 850; }
+.pocket-title img { width: 43%; height: 120px; object-fit: contain; position: absolute; right: -4px; bottom: 0; }
+.pocket-stars { position: absolute; right: 3%; top: 0; color: #de8d35; }
+.pocket-world {
+  min-width: 0;
+  padding: 16px 18px;
+  display: grid;
+  gap: 10px;
+  background: #fffffff2;
+  border-radius: 17px;
+  border: 1px solid #fff;
+  box-shadow: 0 3px 9px #8f4e5c0a;
+  text-align: left;
+  color: inherit;
+  font: inherit;
+  overflow-wrap: anywhere;
+  cursor: pointer;
+}
+.pocket-world:hover, .home-switch:hover { border-color: #dc83a2; background: white; }
+.pocket-world strong { font-size: clamp(1.06rem, 1.5vw, 1.38rem); }
+.pocket-top { font-weight: 800; font-size: .91rem; }
+.pocket-top span { background: #ffeef2; color: var(--berry); font-size: .75rem; padding: 4px 9px; border-radius: 18px; margin-left: auto; }
+.challengers .pocket-top span { background: #f2eeff; color: #71529b; }
+.pocket-next { justify-content: space-between; flex-wrap: wrap; color: #805e73; font-size: .8rem; }
+.peach-middle, .peach-bottom { display: grid; gap: 18px; grid-template-columns: minmax(0,1.85fr) minmax(300px,1fr); }
+.peach-bottom { grid-template-columns: minmax(0,1fr) minmax(0,1.4fr); }
+.peach-home :is(.peach-middle,.peach-bottom) > * { grid-column: auto; min-width: 0; }
+.peach-middle :is(.ipch-transaction-row,.ipch-transaction-head) {
+  grid-template-columns: 88px 90px minmax(0,1fr) 118px;
+  gap: 8px;
+}
+.peach-home .ipch-transaction-row:hover { background: #fff1f5; }
+@media (max-width: 1200px) {
+  .peach-middle { grid-template-columns: minmax(0, 1fr); }
+  .aya-pocket { grid-template-columns: repeat(2,minmax(0,1fr)); }
+  .pocket-title { grid-column: 1 / -1; min-height: 75px; }
+  .pocket-title img { width: 95px; height: 95px; right: 15px; bottom: -10px; }
+  .pocket-stars { right: 0; }
+  .peach-home .ipch-hero { grid-template-columns: 1fr; padding-right: 140px; }
+  .peach-home .server-filter-select { width: auto; }
+.peach-home .ipch-hero-mascot, .pocket-title img, .peach-home .ipch-note-line img {
+  mix-blend-mode: multiply;
+  mask-image: radial-gradient(ellipse, black 56%, transparent 72%);
+}
+.app-shell:has(.peach-home) .app-footer-wave { opacity: .38; height: 34px; background-size: auto 34px; }
+.app-shell:has(.peach-home) .sidebar-cheer-card { border-radius: 20px; }
+.app-shell:has(.peach-home) .brand-mark { border-radius: 14px; }
+.peach-home .ipch-hero-actions { justify-content: flex-start; }
+  .peach-home .ipch-hero-mascot { position: absolute; right: 12px; bottom: 16px; }
+}
+@media (max-width: 1020px) {
+  .peach-bottom { grid-template-columns: minmax(0, 1fr); }
+}
+.mobile-stack .aya-pocket { grid-template-columns: minmax(0,1fr); padding: 12px; gap: 10px; }
+.mobile-stack .pocket-world { padding: 13px 15px; gap: 6px; }
+.mobile-stack .pocket-title { min-height: 82px; grid-column: auto; }
+.mobile-stack .pocket-title img { height: 92px; width: 92px; right: 8px; }
+.mobile-stack .pocket-title h2 { font-size: 1rem; }
+.mobile-stack .pocket-title span { font-size: .78rem; }
+
+.mvp-panel label.batch-check { display: flex; flex-direction: row; align-items: center; gap: 9px; cursor: pointer; }
+.mvp-panel label.batch-check input {
+  flex: none; width: 21px; height: 21px; min-height: 0; margin: 0; padding: 0;
+  accent-color: #bf3865; appearance: auto;
+}
+.batch-picked > progress, .batch-picked > progress + div, .batch-picked > progress + div + span { display: none; }
+.batch-picked .batch-input input { scroll-margin-block: 150px; }
+.batch-picked { border-color: #ed88a6; background: #fff6f8; }
+.batch-total {
+  position: sticky; top: 8px; z-index: 3;
+  padding: 12px; border-radius: 16px;
+  background: #fff; border: 1px solid #f0adc2; box-shadow: 0 6px 18px #aa42611c;
+}
+.batch-total > div:first-child, .batch-input {
+  display: flex; align-items: center; flex-wrap: wrap; justify-content: space-between; gap: 8px;
+}
+.batch-total > div:first-child { margin-bottom: 8px; }
+.batch-input label { flex: 1; max-width: 125px; }
+.batch-input span { flex: 1; text-align: right; }
+.batch-input strong { display: block; color: #a82e55; }
+.batch-notice { position: sticky; top: 8px; z-index: 3; padding: 10px 13px; background: #ffedf2; color: #842649; border-radius: 12px; }

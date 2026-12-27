@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { todayInputValue } from '../lib/calculations'
-import { cashSplit, heldDeposit, listingFields, listingTotals, proceeds, readListing, validListing, type Listing } from '../lib/consignment'
+import { cashSplit, heldDeposit, listingFields, listingTotals, previewSale, proceeds, readListing, validListing, type Listing } from '../lib/consignment'
 import { getMapleServerLabel, MAPLE_SERVERS } from '../lib/mapleServers'
 import { formatCash } from '../lib/format'
 import type { T } from '../lib/i18n'
@@ -16,6 +16,7 @@ type Shared = {
 
 type Props = Shared & {
   entries: LedgerEntry[]
+  collect: (rows: { entry: LedgerEntry; draft: LedgerEntryDraft }[]) => Promise<string[]>
   account?: string
   save: (draft: LedgerEntryDraft, entry?: LedgerEntry) => Promise<void>
 }
@@ -62,8 +63,10 @@ export function ConsignmentPanel(props: Props) {
   </section>
 }
 
-function Listings({ t, entries, account, busy, save, server, balances }: Props & { server: MapleServer }) {
+function Listings({ t, entries, account, busy, save, collect, server, balances }: Props & { server: MapleServer }) {
   const s = t.sales
+  const [chosen, setChosen] = useState<Record<string, string>>({})
+  const [notice, setNotice] = useState('')
   const [done, setDone] = useState(false)
   const [search, setSearch] = useState('')
   const [error, setError] = useState('')
@@ -86,6 +89,37 @@ function Listings({ t, entries, account, busy, save, server, balances }: Props &
     const item = readListing(entry)
     return item && listingTotals(item).done === done ? [{ entry, item }] : []
   })
+  // Only visible listings with the same saved revision can be collected.
+  const selected = items.filter(({ entry }) => chosen[entry.memo!] !== undefined)
+  const rows = selected.map(({ entry, item }) => ({
+    entry, sale: previewSale(item, integer(chosen[entry.memo!]), todayInputValue()),
+  }))
+  const total = rows.reduce((sum, row) => sum + (row.sale?.net ?? 0), 0)
+  const ready = rows.length > 0 && rows.every(row => row.sale) && Number.isSafeInteger(total)
+  const all = items.length > 0 && selected.length === items.length
+  function choose(entry: LedgerEntry, quantity?: string) {
+    const next = { ...chosen }
+    if (quantity === undefined) delete next[entry.memo!]
+    else next[entry.memo!] = quantity
+    setChosen(next)
+    setNotice('')
+  }
+  async function receive() {
+    if (!ready || busy || edit) return
+    setNotice('')
+    try {
+      const failed = await collect(rows.map(({ entry, sale }) => ({
+        entry, draft: { ...listingFields(sale!.next), server, occurred_on: entry.occurred_on,
+          account_id: entry.account_id, boss_name: entry.boss_name },
+      })))
+      const missing = rows.filter(row => failed.includes(row.entry.id))
+      setChosen(Object.fromEntries(missing.map(({ entry }) => [entry.memo!, chosen[entry.memo!]])))
+      const completed = rows.filter(row => !failed.includes(row.entry.id))
+      setNotice(s.success + ' ' + completed.length + '/' + rows.length + ' · ' +
+        money(completed.reduce((sum, row) => sum + row.sale!.net, 0), t) +
+        (missing.length ? ' · ' + s.failed + ' (' + missing.map(row => row.entry.boss_name).join(', ') + ')' : ''))
+    } catch { setNotice(s.failure) }
+  }
   function reset() {
     setEdit(undefined); setName(''); setQty(''); setParts(blank); setError('')
     setDate(todayInputValue()); setRequestId(crypto.randomUUID())
@@ -99,7 +133,7 @@ function Listings({ t, entries, account, busy, save, server, balances }: Props &
       await save({ ...listingFields(listing), ...(!edit && { id: requestId }), account_id: edit?.account_id ?? account!,
         server, occurred_on: date, boss_name: name.trim() }, edit)
       reset()
-      setDone(listingTotals(listing).done); setSearch('')
+      setDone(listingTotals(listing).done); setSearch(''); setNotice('')
     } catch { setError(s.failure) }
   }
   return <div className="mvp-columns">
@@ -123,10 +157,31 @@ function Listings({ t, entries, account, busy, save, server, balances }: Props &
     </form>
     <div className="mvp-list">
       <div className="mvp-row">{[false, true].map(v => <button key={String(v)} aria-pressed={done === v}
-        onClick={() => setDone(v)}>{v ? s.history : s.active}</button>)}</div>
-      <input type="search" aria-label={s.search} placeholder={s.search} value={search} onChange={e => setSearch(e.target.value)} />
+        disabled={busy} onClick={() => { setDone(v); setChosen({}); setNotice('') }}>{v ? s.history : s.active}</button>)}</div>
+      <input type="search" aria-label={s.search} placeholder={s.search} value={search} disabled={busy} onChange={e => { setSearch(e.target.value); setChosen({}); setNotice('') }} />
+      {notice && <div className="batch-notice" role="status">{notice}</div>}
+      {!done && !!items.length && <>
+        <label className="batch-check">
+          <input type="checkbox" checked={all} disabled={busy || !!edit} onChange={() => {
+            setChosen(all ? {} : Object.fromEntries(items.map(({ entry, item }) =>
+              [entry.memo!, chosen[entry.memo!] ?? String(listingTotals(item).remaining)])))
+            setNotice('')
+          }} />{s.selectAll} ({items.length})
+        </label>
+        <small>{s.batchHelp}</small>
+        {!!rows.length && <div className="batch-total">
+          <div aria-live="polite">{s.selected} {rows.length}{t.misc.records}
+            <strong>{ready ? money(total, t) : s.check}</strong>
+          </div>
+          <div className="mvp-row">
+            <button disabled={busy} onClick={() => setChosen({})}>{s.clear}</button>
+            <button className="primary-button" disabled={!ready || busy || !!edit} onClick={() => void receive()}>{s.collect}</button>
+          </div>
+        </div>}
+      </>}
       {!items.length && <p>{busy ? t.finance.loading : s.empty}</p>}
       {items.map(({ entry, item }) => <ListingCard key={entry.id + entry.memo?.slice(0, 70)} t={t} entry={entry} item={item}
+        quantityInput={chosen[entry.memo!]} choose={quantity => choose(entry, quantity)}
         busy={busy || !!edit} balance={balances[server]} save={save} edit={() => {
           setEdit(entry); setName(entry.boss_name ?? ''); setDate(entry.occurred_on); setQty(String(item.count))
           setParts([Math.floor(item.price / 1e8), Math.floor(item.price / 1e4) % 10000, item.price % 10000].map(n => n ? String(n) : ''))
@@ -137,7 +192,8 @@ function Listings({ t, entries, account, busy, save, server, balances }: Props &
   </div>
 }
 
-function ListingCard({ t, entry, item, busy, balance, save, edit }: Pick<Props, 't' | 'busy' | 'save'> & {
+function ListingCard({ t, entry, item, busy, balance, save, edit, quantityInput, choose }: Pick<Props, 't' | 'busy' | 'save'> & {
+  quantityInput?: string; choose: (quantity?: string) => void
   entry: LedgerEntry; item: Listing; balance: number; edit: () => void
 }) {
   const s = t.sales
@@ -158,18 +214,28 @@ function ListingCard({ t, entry, item, busy, balance, save, edit }: Pick<Props, 
         account_id: entry.account_id, boss_name: entry.boss_name }, entry)
     } catch { setError(s.failure) }
   }
-  return <article className="mvp-box">
-    <div className="mvp-row"><strong>{entry.boss_name}</strong><small>{item.closed ? s.closed : done ? s.finished : sold ? s.partial : s.active}</small></div>
+  const selected = quantityInput !== undefined
+  const preview = selected && previewSale(item, integer(quantityInput), todayInputValue())
+  return <article className={selected ? 'mvp-box batch-picked' : 'mvp-box'}>
+    <div className="mvp-row"><label className="batch-check">
+      {!done && <input type="checkbox" checked={selected} disabled={busy} aria-label={s.select + ' ' + entry.boss_name}
+        onChange={e => { setOpen(false); choose(e.target.checked ? String(remaining) : undefined) }} />}
+      <strong>{entry.boss_name}</strong></label><small>{item.closed ? s.closed : done ? s.finished : sold ? s.partial : s.active}</small></div>
     <small>{entry.occurred_on} · {s.unit} {num(item.price)}{t.units.raw} · {item.rate}%</small>
     <progress max={item.count} value={sold} />
     <div>{s.sold} {num(sold)} / {num(item.count)}{s.count} · {s.left} {num(remaining)}{s.count}</div>
     {!done && <span>{s.gross} {money(item.price * remaining, t)} ({s.left})</span>}
-    <strong>{s.received} {money(net, t)}</strong>
+    {(!selected || sold > 0) && <strong>{s.received} {money(net, t)}</strong>}
+    {selected && !done && <div className="batch-input">
+      <label>{s.batch} (≤ {num(remaining)})<input type="number" inputMode="numeric" min="1" max={remaining} disabled={busy}
+        value={quantityInput} aria-invalid={!preview} onChange={e => choose(e.target.value)} /></label>
+      {preview ? <span>{s.left} {preview.left}{s.count}<strong>+{money(preview.net, t)}</strong></span> : <span role="alert">{s.check}</span>}
+    </div>}
     {sold > 0 && <details><summary>{s.log}</summary>{item.sales.map((sale, i) =>
       <p key={i}>{sale.date} · {num(sale.price)} × {sale.count} · {sale.rate}% → {num(sale.net)}{t.units.raw}</p>)}
-      <button disabled={busy} onClick={() => window.confirm(s.undoAsk) && void change({ ...item, sales: item.sales.slice(0, -1) })}>{s.undo}</button>
+      <button disabled={busy || selected} onClick={() => window.confirm(s.undoAsk) && void change({ ...item, sales: item.sales.slice(0, -1) })}>{s.undo}</button>
     </details>}
-    {open && !done && <form className="balance-calc" onSubmit={e => {
+    {open && !selected && !done && <form className="balance-calc" onSubmit={e => {
       e.preventDefault()
       if (valid) void change({ ...item, sales: [...item.sales, { count, date: todayInputValue(), price: item.price, rate: item.rate, net: payout }] })
     }}>
@@ -182,13 +248,13 @@ function ListingCard({ t, entry, item, busy, balance, save, edit }: Pick<Props, 
       <button className="primary-button" disabled={!valid || busy}>{s.confirm}</button>
     </form>}
     {error && <p role="alert">{error}</p>}
-    <div className="mvp-row">
+    {!selected && <div className="mvp-row">
       {!done && <button disabled={busy} aria-pressed={open} onClick={() => setOpen(!open)}>{open ? t.form.cancel : s.settle}</button>}
       {!done && <button disabled={busy} onClick={edit}>{s.edit}</button>}
       {remaining > 0 && <button disabled={busy} onClick={() => {
         if (item.closed || window.confirm(s.closeAsk)) void change({ ...item, closed: !item.closed })
       }}>{item.closed ? s.reopen : s.close}</button>}
-    </div>
+    </div>}
   </article>
 }
 

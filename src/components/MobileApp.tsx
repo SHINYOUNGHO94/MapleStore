@@ -1,3 +1,4 @@
+import { HomeSales, HomeSwitch, type HomeStyle } from './HomeSales'
 import JobApplicationsPanel from './JobApplicationsPanel'
 import PurchaseFields from './PurchaseFields'
 import { calculateSettlement, defaultPurchase, settlementMemo, type Purchase } from '../lib/worldSettlement'
@@ -36,9 +37,10 @@ import type {
 } from '../types'
 import { CHALLENGERS_ENABLED, DEFAULT_MAPLE_SERVER, getMapleServerLabel, MAPLE_SERVERS } from '../lib/mapleServers'
 
-type MobileTab = 'jobs' | 'home' | 'gold' | 'cash' | 'records' | 'transfer'
+type MobileTab = 'sales' | 'jobs' | 'home' | 'gold' | 'cash' | 'records' | 'transfer'
 
 type Props = {
+  homeStyle: HomeStyle
   salesPanel: React.ReactNode
   heldCashPanel: React.ReactNode
   transferPanel: React.ReactNode
@@ -62,7 +64,7 @@ type Props = {
 }
 
 export default function MobileApp({
-  salesPanel, heldCashPanel, transferPanel,
+  homeStyle, salesPanel, heldCashPanel, transferPanel,
   t,
   lang,
   fullSummary,
@@ -109,6 +111,8 @@ export default function MobileApp({
         {tab === 'jobs' && <JobApplicationsPanel t={t} />}
         {tab === 'home' && (
           <MobileHome
+            homeStyle={homeStyle}
+            onSales={server => { onServerFilterChange(server); setTab('sales'); window.scrollTo(0, 0) }}
             t={t}
             fullSummary={fullSummary}
             claimLabel={claimLabel}
@@ -125,8 +129,8 @@ export default function MobileApp({
         {tab === 'gold' && CHALLENGERS_ENABLED && (
           <button className="mobile-primary" type="button" onClick={() => setTab('transfer')}>{t.tabs.transfer}</button>
         )}
-        {tab === 'gold' && (
-          <LedgerInput salesPanel={salesPanel} summary={fullSummary} t={t} accounts={accounts} saving={saving} serverFilter={serverFilter} onSave={onSaveSettlement}>
+        {(tab === 'gold' || tab === 'sales') && (
+          <LedgerInput key={tab} startSales={tab === 'sales'} salesPanel={salesPanel} summary={fullSummary} t={t} accounts={accounts} saving={saving} serverFilter={serverFilter} onSave={onSaveSettlement}>
           <MobileGoldForm
             t={t}
             accounts={accounts}
@@ -160,7 +164,7 @@ export default function MobileApp({
 
       <nav className="mobile-nav" aria-label="mobile app nav">
         <MobileNavButton active={tab === 'home'} icon={<Home size={19} />} label={t.tabs.home} onClick={() => setTab('home')} />
-        <MobileNavButton active={tab === 'gold' || tab === 'transfer'} icon={<Plus size={19} />} label={t.tabs.add} onClick={() => setTab('gold')} />
+        <MobileNavButton active={tab === 'gold' || tab === 'sales' || tab === 'transfer'} icon={<Plus size={19} />} label={t.tabs.add} onClick={() => setTab('gold')} />
         <MobileNavButton active={tab === 'cash'} icon={<CircleDollarSign size={19} />} label={t.tabs.cash} onClick={() => setTab('cash')} />
         <MobileNavButton active={tab === 'records'} icon={<BookOpen size={19} />} label={t.tabs.ledger} onClick={() => setTab('records')} />
         <MobileNavButton active={tab === 'jobs'} icon={<BriefcaseBusiness size={19} />} label={t.jobs.title} onClick={() => setTab('jobs')} />
@@ -170,6 +174,7 @@ export default function MobileApp({
 }
 
 function MobileHome({
+  homeStyle, onSales,
   t,
   fullSummary,
   claimLabel,
@@ -192,6 +197,8 @@ function MobileHome({
   weekStart: string
   loading: boolean
   entries: LedgerEntry[]
+  homeStyle: HomeStyle
+  onSales: (server: MapleServer) => void
   onQuickAdd: () => void
 }) {
   const fmt = (value: number) => formatMesoT(value, t.units)
@@ -210,20 +217,70 @@ function MobileHome({
     return sum + (Number(entry.amount_meso) || 0)
   }, 0)
 
-  return (
-    <div className="mobile-stack">
-      <section className="mobile-hero-card">
-        <div>
-          <span>{weekStart}</span>
-          <h1>{activeServerName} {t.dashboard.thisWeekNet}</h1>
-          <strong>{fmt(thisWeekNet)}</strong>
+  const weekly = (
+    <section className="mobile-hero-card">
+      <div>
+        <span>{weekStart}</span>
+        <h1>{activeServerName} {t.dashboard.thisWeekNet}</h1>
+        <strong>{fmt(thisWeekNet)}</strong>
+      </div>
+      <button type="button" onClick={onQuickAdd}>
+        <Plus size={18} />
+        {t.dashboard.newEntry}
+      </button>
+    </section>
+  )
+  const metrics = (
+    <section className="mobile-card-grid">
+      <MobileMetric icon={<WalletCards size={18} />} label={`${activeServerName} ${t.dashboard.bossTotal}`} value={fmt(fullSummary.bossIncomeByServer[activeServer] ?? 0)} />
+      <MobileMetric icon={<Coins size={18} />} label={`${activeServerName} ${t.dashboard.bossCostTotal}`} value={fmt(fullSummary.bossCostByServer[activeServer] ?? 0)} />
+      <MobileMetric icon={<Banknote size={18} />} label={`${activeServerName} ${t.server.fee}`} value={fmt(fullSummary.transferFeeByServer[activeServer] ?? 0)} />
+      <MobileMetric icon={<Landmark size={18} />} label={t.finance.cashWon} value={cashFmt(cashSummary.ownerBalances.aya.KRW, 'KRW')} />
+    </section>
+  )
+  const core = (
+    <section className="mobile-panel">
+      <div className="mobile-section-head">
+        <h2>{t.dashboard.keyStatus}</h2>
+      </div>
+      <div className="mobile-row-list">
+        <MobileInfoRow label={`${activeServerName} ${t.dashboard.bossTotal}`} value={fmt(fullSummary.bossIncomeByServer[activeServer] ?? 0)} />
+        <MobileInfoRow label={`${activeServerName} ${t.dashboard.bossCostTotal}`} value={fmt(fullSummary.bossCostByServer[activeServer] ?? 0)} />
+        {!homeStyle.classic && <MobileInfoRow label={t.server.fee} value={fmt(fullSummary.transferFeeByServer[activeServer])} />}
+        <MobileInfoRow label={`${activeServerName} ${t.dashboard.girlfriendContribution}`} value={fmt(selectedContribution)} />
+      </div>
+    </section>
+  )
+  const recent = (
+    <section className="mobile-panel">
+      <div className="mobile-section-head">
+        <h2>{t.dashboard.recentRecords}</h2>
+      </div>
+      {loading ? (
+        <div className="mobile-empty">{t.dashboard.loading}</div>
+      ) : latest.length === 0 ? (
+        <div className="mobile-empty">{t.dashboard.noRecord}</div>
+      ) : (
+        <div className="mobile-row-list">
+          {latest.map(entry => (
+            <MobileInfoRow
+              key={entry.id}
+              label={ledgerLabel(entry, t)}
+              value={fmt(Number(entry.amount_meso))}
+              sub={ledgerNote(entry, t) || entry.boss_name || entry.occurred_on}
+            />
+          ))}
         </div>
-        <button type="button" onClick={onQuickAdd}>
-          <Plus size={18} />
-          {t.dashboard.newEntry}
-        </button>
-      </section>
-
+      )}
+    </section>
+  )
+  return (
+    <div className={homeStyle.classic ? 'mobile-stack' : 'mobile-stack peach-home'}>
+      <div className="peach-tools">
+        {!homeStyle.classic && <strong>{t.dashboard.greetingTitle}</strong>}
+        <HomeSwitch t={t} style={homeStyle} />
+      </div>
+      {homeStyle.classic && weekly}
       {CHALLENGERS_ENABLED && (<div className="mobile-chip-grid">
         {MAPLE_SERVERS.map(server => (
           <button key={server} className={activeServer === server ? 'active' : ''} type="button" onClick={() => onServerFilterChange(server)}>
@@ -246,45 +303,21 @@ function MobileHome({
         ))}
       </section>
 
-      <section className="mobile-card-grid">
-        <MobileMetric icon={<WalletCards size={18} />} label={`${activeServerName} ${t.dashboard.bossTotal}`} value={fmt(fullSummary.bossIncomeByServer[activeServer] ?? 0)} />
-        <MobileMetric icon={<Coins size={18} />} label={`${activeServerName} ${t.dashboard.bossCostTotal}`} value={fmt(fullSummary.bossCostByServer[activeServer] ?? 0)} />
-        <MobileMetric icon={<Banknote size={18} />} label={`${activeServerName} ${t.server.fee}`} value={fmt(fullSummary.transferFeeByServer[activeServer] ?? 0)} />
-        <MobileMetric icon={<Landmark size={18} />} label={t.finance.cashWon} value={cashFmt(cashSummary.ownerBalances.aya.KRW, 'KRW')} />
-      </section>
-
-      <section className="mobile-panel">
-        <div className="mobile-section-head">
-          <h2>{t.dashboard.keyStatus}</h2>
-        </div>
-        <div className="mobile-row-list">
-          <MobileInfoRow label={`${activeServerName} ${t.dashboard.bossTotal}`} value={fmt(fullSummary.bossIncomeByServer[activeServer] ?? 0)} />
-          <MobileInfoRow label={`${activeServerName} ${t.dashboard.bossCostTotal}`} value={fmt(fullSummary.bossCostByServer[activeServer] ?? 0)} />
-          <MobileInfoRow label={`${activeServerName} ${t.dashboard.girlfriendContribution}`} value={fmt(selectedContribution)} />
-        </div>
-      </section>
-
-      <section className="mobile-panel">
-        <div className="mobile-section-head">
-          <h2>{t.dashboard.recentRecords}</h2>
-        </div>
-        {loading ? (
-          <div className="mobile-empty">{t.dashboard.loading}</div>
-        ) : latest.length === 0 ? (
-          <div className="mobile-empty">{t.dashboard.noRecord}</div>
-        ) : (
+      {homeStyle.classic ? <>{metrics}{core}{recent}</> : <>
+        <HomeSales t={t} summary={fullSummary} open={onSales} />
+        {recent}
+        <section className="mobile-panel">
+          <div className="mobile-section-head"><h2>{t.dashboard.cashStatus}</h2></div>
           <div className="mobile-row-list">
-            {latest.map(entry => (
-              <MobileInfoRow
-                key={entry.id}
-                label={ledgerLabel(entry, t)}
-                value={fmt(Number(entry.amount_meso))}
-                sub={ledgerNote(entry, t) || entry.boss_name || entry.occurred_on}
-              />
-            ))}
+            <MobileInfoRow label={t.finance.cashWon} value={cashFmt(cashSummary.ownerBalances.aya.KRW, 'KRW')} />
+            <MobileInfoRow label={t.finance.cashYen} value={cashFmt(cashSummary.ownerBalances.aya.JPY, 'JPY')} />
+            <MobileInfoRow label={t.finance.oppaCashWon} value={cashFmt(cashSummary.ownerBalances.oppa.KRW, 'KRW')} />
+            <MobileInfoRow label={t.finance.oppaCashYen} value={cashFmt(cashSummary.ownerBalances.oppa.JPY, 'JPY')} />
           </div>
-        )}
-      </section>
+        </section>
+        {core}
+        {weekly}
+      </>}
     </div>
   )
 }

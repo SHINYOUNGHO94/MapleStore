@@ -6,6 +6,7 @@ import JobApplicationsPanel from './components/JobApplicationsPanel'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { ArrowRightLeft, BriefcaseBusiness, BookOpen, CircleDollarSign, Database, Home, Plus, Settings, Swords } from 'lucide-react'
 import './App.css'
+import './home.css'
 import { useLedger } from './hooks/useLedger'
 import { useAccounts } from './hooks/useAccounts'
 import { useCashLedger } from './hooks/useCashLedger'
@@ -29,9 +30,14 @@ import LostArkPanel from './components/LostArkPanel'
 import MobileApp from './components/MobileApp'
 import ServerTransferPanel from './components/ServerTransferPanel'
 
-type Tab = 'jobs' | 'dashboard' | 'add' | 'transfer' | 'cash' | 'lostark' | 'ledger' | 'settings'
+type Tab = 'sales' | 'jobs' | 'dashboard' | 'add' | 'transfer' | 'cash' | 'lostark' | 'ledger' | 'settings'
 
 export default function App() {
+  const [classic, setClassic] = useState(() => localStorage.getItem('maplestore-home-style') === 'classic')
+  const homeStyle = { classic, toggle: () => {
+    localStorage.setItem('maplestore-home-style', classic ? 'peach' : 'classic')
+    setClassic(!classic)
+  } }
   const [activeTab, setActiveTab] = useState<Tab>('dashboard')
   const [lang, setLang] = useState<Lang>(() => {
     const saved = window.localStorage.getItem('maplestore-lang')
@@ -99,7 +105,8 @@ export default function App() {
     { id: 'jobs' as const, icon: <BriefcaseBusiness size={20} />, label: t.jobs.title },
     { id: 'settings' as const, icon: <Settings size={20} />, label: t.tabs.settings },
   ]
-  const activeTabLabel = tabs.find(tab => tab.id === activeTab)?.label ?? t.tabs.home
+  const navTab = activeTab === 'sales' ? 'add' : activeTab
+  const activeTabLabel = tabs.find(tab => tab.id === navTab)?.label ?? t.tabs.home
   const activeError = error || cashError || lostArkError || transferError
   const mobileMode = useMobileAppMode()
 
@@ -362,6 +369,25 @@ export default function App() {
   }
   const salesPanel = <ConsignmentPanel {...salesProps} entries={allEntries}
     account={(accounts.find(a => a.is_mine) ?? accounts[0])?.id}
+    collect={async rows => {
+      setSaving(true)
+      try {
+        const failed: string[] = []
+        // Keep each listing's revision check and limit concurrent writes.
+        for (let i = 0; i < rows.length; i += 5) {
+          const group = rows.slice(i, i + 5)
+          const results = await Promise.allSettled(group.map(({ entry, draft }) =>
+            update(entry.id, draft, entry.memo!)))
+          results.forEach((result, index) => {
+            if (result.status === 'rejected') failed.push(group[index].entry.id)
+          })
+        }
+        if (failed.length) await refresh()
+        return failed
+      } finally {
+        setSaving(false)
+      }
+    }}
     save={(draft, entry) => saveSale(async () => {
       if (!entry) return add(draft)
       if (draft.amount_meso < entry.amount_meso) await verifyBalance(draft.server)
@@ -388,6 +414,7 @@ export default function App() {
   if (mobileMode) {
     return (
       <MobileApp
+        homeStyle={homeStyle}
         transferPanel={transferPanel}
         salesPanel={salesPanel}
         heldCashPanel={heldCashPanel}
@@ -429,7 +456,7 @@ export default function App() {
           {tabs.map(tab => (
             <TabButton
               key={tab.id}
-              active={activeTab === tab.id}
+              active={navTab === tab.id}
               icon={tab.icon}
               label={tab.label}
               onClick={() => setActiveTab(tab.id)}
@@ -512,6 +539,8 @@ export default function App() {
           {activeTab === 'jobs' && <JobApplicationsPanel t={t} />}
           {activeTab === 'dashboard' && (
             <Dashboard
+              homeStyle={homeStyle}
+              onSales={server => { setServerFilter(server); setActiveTab('sales'); window.scrollTo(0, 0) }}
               t={t}
               fullSummary={fullSummary}
               cashSummary={cashSummary}
@@ -526,8 +555,8 @@ export default function App() {
               onServerFilterChange={setServerFilter}
             />
           )}
-          {activeTab === 'add' && (
-            <LedgerInput salesPanel={salesPanel} summary={fullSummary} t={t} accounts={accounts} saving={saving} serverFilter={serverFilter} onSave={draft => handleAdd(draft, true)}>
+          {(activeTab === 'add' || activeTab === 'sales') && (
+            <LedgerInput key={activeTab} startSales={activeTab === 'sales'} salesPanel={salesPanel} summary={fullSummary} t={t} accounts={accounts} saving={saving} serverFilter={serverFilter} onSave={draft => handleAdd(draft, true)}>
             <EntryForm
               t={t}
               accounts={accounts}
@@ -624,7 +653,7 @@ export default function App() {
         {tabs.map(tab => (
           <TabButton
             key={tab.id}
-            active={activeTab === tab.id}
+            active={navTab === tab.id}
             icon={tab.icon}
             label={tab.label}
             onClick={() => setActiveTab(tab.id)}

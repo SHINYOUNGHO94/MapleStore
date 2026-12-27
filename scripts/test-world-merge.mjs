@@ -97,7 +97,7 @@ try {
     assert.equal(buildSummary([privateBuy], [], 4).myClaimByServer.scania, ayaCost)
   }
   console.log('PASS: equipment purchase duty and split combinations, edit, debt and private advance')
-  const { proceeds, listingFields, listingTotals, readListing, heldDeposit, cashSplit, heldBalances } =
+  const { previewSale, proceeds, listingFields, listingTotals, readListing, heldDeposit, cashSplit, heldBalances } =
     await import(pathToFileURL(path.join(dir, 'consignment.mjs')))
   const { buildCashSummary } = await import(pathToFileURL(path.join(dir, 'financeCalculations.mjs')))
   const lot = { price: 5003000, count: 150, rate: 3, closed: false, sales: [] }
@@ -105,6 +105,19 @@ try {
   const sale39 = { date: '2026-12-19', price: lot.price, count: 39, rate: 3, net: proceeds(lot.price, 39, 3) }
   const partialLot = { ...lot, sales: [sale39] }
   const row39 = rowFor(partialLot)
+  const batch = [previewSale(lot, 39, sale39.date), previewSale({ ...lot, rate: 5, count: 2 }, 2, sale39.date)]
+  assert.equal(batch[0].left, 111)
+  assert.equal(batch[1].left, 0)
+  assert.equal(batch[1].net, 9505700)
+  assert.equal(lot.sales.length, 0)
+  const collected = buildSummary(batch.map(x => rowFor(x.next)), [], 4)
+  assert.equal(collected.ayaHeld.challengers, 198769190)
+  assert.deepEqual(collected.listings.challengers, { active: 1, expected: proceeds(lot.price, 111, 3) })
+  assert.deepEqual(collected.listings.scania, { active: 0, expected: 0 })
+  for (const bad of [0, -1, 112, 1.5, NaN]) assert.equal(previewSale(partialLot, bad, sale39.date), null)
+  assert.equal(previewSale(batch[1].next, 1, sale39.date), null)
+  assert.equal(previewSale({ ...lot, closed: true }, 1, sale39.date), null)
+  console.log('PASS: batch sale partial/full, invalid quantities and home projections')
   assert.equal(lot.price * lot.count, 750450000)
   assert.equal(sale39.net, 189263490)
   assert.equal(heldBalances([rowFor(lot)], []).challengers, 0)

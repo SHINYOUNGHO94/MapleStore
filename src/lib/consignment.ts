@@ -25,6 +25,15 @@ export function listingTotals(item: Listing) {
   return { sold, net, remaining, done: item.closed || remaining === 0 }
 }
 
+export function previewSale(item: Listing, count: number, date: string) {
+  const { done, remaining } = listingTotals(item)
+  if (done || !positive(count) || count > remaining) return null
+  const { price, rate } = item
+  const net = proceeds(price, count, rate)
+  const next = { ...item, sales: [...item.sales, { price, rate, date, count, net }] }
+  return validListing(next) ? { next, net, left: remaining - count } : null
+}
+
 export function validListing(item: Listing) {
   if (!positive(item.count) || !positive(item.price) || !positive(item.count * item.price)
     || ![3, 5].includes(item.rate) || typeof item.closed !== 'boolean' || !Array.isArray(item.sales)) return false

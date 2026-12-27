@@ -1,6 +1,6 @@
 import type { Account, CashEntry, LedgerEntry, MapleServer, MapleServerFilter, ServerTransfer } from '../types'
 import { floorToMan } from './units'
-import { heldBalances, readListing } from './consignment'
+import { heldBalances, listingTotals, proceeds, readListing } from './consignment'
 import { calculateSettlement, readSettlement } from './worldSettlement'
 import { MAPLE_SERVERS, getEffectiveMapleServer } from './mapleServers'
 
@@ -32,6 +32,7 @@ export type Summary = {
   debtToGirlfriend: number
   myClaimOnGirlfriendAccount: number
   myClaimByAccount: Record<string, number>
+  listings: Record<MapleServer, { active: number; expected: number }>
   ayaHeld: Record<MapleServer, number>
   myClaimByServer: Record<MapleServer, number>
   debtByServer: Record<MapleServer, number>
@@ -115,6 +116,7 @@ export function buildSummary(
     debtToGirlfriend: 0,
     myClaimOnGirlfriendAccount: 0,
     myClaimByAccount: {},
+    listings: { scania: { active: 0, expected: 0 }, challengers: { active: 0, expected: 0 } },
     ayaHeld: heldBalances(entries, cash),
     myClaimByServer: byServer(),
     debtByServer: byServer(),
@@ -137,7 +139,15 @@ export function buildSummary(
 
   for (const entry of entries) {
     const server = getEffectiveMapleServer(entry.server, entry.created_at)
-    if (readListing(entry)) continue
+    const listing = readListing(entry)
+    if (listing) {
+      const { remaining, done } = listingTotals(listing)
+      if (includeServer(server) && !done) {
+        s.listings[server].active++
+        s.listings[server].expected += proceeds(listing.price, remaining, listing.rate)
+      }
+      continue
+    }
     const settlement = readSettlement(entry)
     if (settlement) {
       const { delta } = calculateSettlement(settlement.input, server)

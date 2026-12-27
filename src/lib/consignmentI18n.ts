@@ -1,4 +1,8 @@
 export const KO_SALES = {
+  select: '선택', selectAll: '검색 결과 전체 선택', collect: '일괄 수령', selected: '선택한 물품', clear: '선택 해제',
+  check: '판매 수량은 1개부터 남은 수량까지 입력하세요.', batchHelp: '선택하면 남은 수량이 모두 입력돼요. 일부만 팔렸다면 수량을 바꿔 주세요.',
+  success: '수령 완료', failed: '수령 미확인 · 새로고침 후 확인해 주세요', expected: '남은 물품 예상 수령액',
+  classic: '기존 홈', cute: '스피치 홈', manage: '위탁 판매 열기',
   title: '아야짱 위탁 판매', intro: '내 계정에서 대신 판매한 아이템만 등록하세요. 수령을 확정하면 오빠 통장에 보관하는 아야짱 돈만 늘어납니다.',
   name: '아이템 이름', quantity: '등록 수량', unit: '개당 가격', fee: '판매 수수료', gross: '총 판매가', estimate: '예상 실수령액',
   add: '판매 등록', edit: '수정', active: '판매 중', finished: '판매 완료', partial: '부분 판매', closed: '등록 종료', history: '완료·종료',
@@ -16,6 +20,10 @@ export const KO_SALES = {
   log: '정산 내역', search: '아이템 검색', date: '등록일', refresh: '새로고침', count: '개',
 }
 export const JA_SALES: typeof KO_SALES = {
+  select: '選択', selectAll: '検索結果をすべて選択', collect: '一括受取', selected: '選択中', clear: '選択解除',
+  check: '販売数は1個から残りの数量まで入力してください。', batchHelp: '選択すると残数が入ります。一部だけ売れた場合は販売数を変更してください。',
+  success: '受取完了', failed: '受取未確認・更新して確認してください', expected: '残りの手取見込額',
+  classic: '従来のホーム', cute: 'スピーチホーム', manage: '委託販売を開く',
   title: '아야짱の委託販売', intro: '自分のアカウントで代理販売する品だけ登録します。受取確定で오빠口座の아야짱の預り金だけが増えます。',
   name: 'アイテム名', quantity: '出品数', unit: '単価', fee: '販売手数料', gross: '販売総額', estimate: '手取見込額',
   add: '出品登録', edit: '編集', active: '販売中', finished: '完売', partial: '一部販売済み', closed: '出品終了', history: '完売・終了',

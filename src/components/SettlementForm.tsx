@@ -16,8 +16,8 @@ type Props = {
   onSave: (draft: LedgerEntryDraft) => Promise<void>
 }
 
-export function LedgerInput({ children, salesPanel, ...props }: Props & { children: ReactNode; salesPanel: ReactNode }) {
-  const [mode, setMode] = useState<'regular' | 'sales' | Exclude<Settlement['kind'], 'purchase'>>('regular')
+export function LedgerInput({ children, salesPanel, startSales, ...props }: Props & { startSales?: boolean; children: ReactNode; salesPanel: ReactNode }) {
+  const [mode, setMode] = useState<'regular' | 'sales' | Exclude<Settlement['kind'], 'purchase'>>(startSales ? 'sales' : 'regular')
   const modes = ['regular', 'points', 'auction', 'sales'] as const
   return <div className="screen-stack">
     <div className="segmented-grid settlement-tabs">

@@ -1,3 +1,4 @@
+import { HomeSales, HomeSwitch, type HomeStyle } from './HomeSales'
 import {
   CalendarDays,
   CircleDollarSign,
@@ -18,6 +19,8 @@ import { CHALLENGERS_ENABLED, DEFAULT_MAPLE_SERVER, getMapleServerLabel, MAPLE_S
 import { ledgerLabel, ledgerNote, matchesWorld } from '../lib/ledgerDisplay'
 
 type Props = {
+  homeStyle: HomeStyle
+  onSales: (server: MapleServer) => void
   t: T
   fullSummary: Summary
   accounts: Account[]
@@ -33,6 +36,7 @@ type Props = {
 }
 
 export default function Dashboard({
+  homeStyle, onSales,
   t,
   fullSummary,
   accounts,
@@ -59,12 +63,124 @@ export default function Dashboard({
     : t.dashboard.myClaimInGfAccount
   const selectedServerName = getMapleServerLabel(t, activeServer)
 
+  const wallets = (
+    <section className="ipch-server-wallet-grid" aria-label="server wallet status">
+      {MAPLE_SERVERS.map(server => (
+        <ServerWalletCard
+          key={server}
+          t={t}
+          server={server}
+          claimLabel={claimLabel}
+          held={fullSummary.ayaHeld[server].toLocaleString('ko-KR') + t.units.raw}
+          {...walletBalance(fullSummary.myClaimByServer[server], fullSummary.debtByServer[server])}
+          fmt={fmt}
+        />
+      ))}
+    </section>
+  )
+  const flows = (
+    <section className="ipch-server-flow-grid" aria-label="server flow status">
+      {MAPLE_SERVERS.map(server => (
+        <ServerFlowCard
+          key={server}
+          t={t}
+          server={server}
+          entries={entries}
+          weekStart={weekStart}
+          summary={fullSummary}
+          fmt={fmt}
+        />
+      ))}
+    </section>
+  )
+  const core = (
+    <article className="ipch-panel ipch-fund-panel">
+      <h2>{t.dashboard.keyStatus}</h2>
+      <div className="ipch-fund-list">
+        {MAPLE_SERVERS.map(server => (
+          <div key={server} className="ipch-server-mini-group">
+            <span>{getMapleServerLabel(t, server)}</span>
+            <FundRow icon={<CircleDollarSign size={18} />} label={t.dashboard.bossTotal} value={fmt(fullSummary.bossIncomeByServer[server] ?? 0)} tone="danger" />
+            <FundRow icon={<WalletCards size={18} />} label={t.dashboard.bossCostTotal} value={fmt(fullSummary.bossCostByServer[server] ?? 0)} tone="good" />
+            <FundRow icon={<ReceiptText size={18} />} label={t.server.fee} value={fmt(fullSummary.transferFeeByServer[server] ?? 0)} tone="accent" />
+            <FundRow icon={<Landmark size={18} />} label={t.dashboard.girlfriendContribution} value={fmt(sumContribution(entries, server))} tone="good" />
+          </div>
+        ))}
+      </div>
+    </article>
+  )
+  const weekly = (
+    <article className="ipch-panel ipch-chart-panel">
+      <div className="ipch-panel-head">
+        <div>
+          <h2>{t.dashboard.thisWeekNet}</h2>
+          <strong>{fmt(selectedWeekNet)}</strong>
+        </div>
+        <span className="count-pill">{selectedServerName}</span>
+      </div>
+      <WeekBars days={weekDays} fmt={fmt} t={t} />
+      <div className="ipch-note-line">
+        <img src="/assets/ipch/mascot-small.png" alt="" />
+        <span>{t.dashboard.weeklyNote}</span>
+      </div>
+    </article>
+  )
+  const cash = (
+    <article className="ipch-panel ipch-fund-panel">
+      <h2>{t.dashboard.cashStatus}</h2>
+      <div className="ipch-fund-list">
+        <FundRow icon={<CircleDollarSign size={18} />} label={t.finance.cashWon} value={cashFmt(cashSummary.ownerBalances.aya.KRW, 'KRW')} tone="danger" />
+        <FundRow icon={<JapaneseYen size={18} />} label={t.finance.cashYen} value={cashFmt(cashSummary.ownerBalances.aya.JPY, 'JPY')} tone="accent" />
+        <FundRow icon={<CircleDollarSign size={18} />} label={t.finance.oppaCashWon} value={cashFmt(cashSummary.ownerBalances.oppa.KRW, 'KRW')} tone="danger" />
+        <FundRow icon={<JapaneseYen size={18} />} label={t.finance.oppaCashYen} value={cashFmt(cashSummary.ownerBalances.oppa.JPY, 'JPY')} tone="accent" />
+      </div>
+    </article>
+  )
+  const recent = (
+    <section className="records-panel ipch-records-panel">
+      <div className="section-heading">
+        <h2>{t.dashboard.recentRecords}</h2>
+        <button className="icon-text-button" type="button" onClick={onLedger}>
+          {t.dashboard.viewAll}
+        </button>
+      </div>
+
+      {loading ? (
+        <div className="empty-state">{t.dashboard.loading}</div>
+      ) : displayedRecentEntries.length === 0 ? (
+        <div className="empty-state">{t.dashboard.noRecord}</div>
+      ) : (
+        <div className="ipch-transaction-table">
+          <div className="ipch-transaction-head">
+            <span>{t.dashboard.dateLabel}</span>
+            <span>{t.dashboard.typeLabel}</span>
+            <span>{t.dashboard.detailLabel}</span>
+            <span>{t.dashboard.amountLabel}</span>
+          </div>
+          {displayedRecentEntries.slice(0, 5).map(entry => (
+            <button
+              key={entry.id}
+              className="ipch-transaction-row"
+              type="button"
+              onClick={() => onEdit(entry)}
+            >
+              <span>{entry.occurred_on}</span>
+              <span className={`ipch-entry-chip ${entry.entry_type}`}>{ledgerLabel(entry, t)}</span>
+              <span>{ledgerNote(entry, t) || entry.boss_name || '-'}</span>
+              <strong>{fmt(Number(entry.amount_meso))}</strong>
+            </button>
+          ))}
+        </div>
+      )}
+    </section>
+  )
   return (
-    <div className="screen-stack ipch-dashboard">
+    <div className={'screen-stack ipch-dashboard' + (homeStyle.classic ? '' : ' peach-home')}>
       <section className="ipch-hero">
         <div>
           <h2>{t.dashboard.greetingTitle} <span aria-hidden="true">👋</span></h2>
           <p>{t.dashboard.greetingSub}</p>
+          <HomeSwitch t={t} style={homeStyle} />
         </div>
         <div className="ipch-hero-actions">
           {CHALLENGERS_ENABLED && (<select
@@ -89,114 +205,24 @@ export default function Dashboard({
         <img className="ipch-hero-mascot" src="/assets/ipch/mascot-small.png" alt="" />
       </section>
 
-      <div className={CHALLENGERS_ENABLED ? 'screen-stack' : 'world-overview'}>
-      <section className="ipch-server-wallet-grid" aria-label="server wallet status">
-        {MAPLE_SERVERS.map(server => (
-          <ServerWalletCard
-            key={server}
-            t={t}
-            server={server}
-            claimLabel={claimLabel}
-            held={fullSummary.ayaHeld[server].toLocaleString('ko-KR') + t.units.raw}
-            {...walletBalance(fullSummary.myClaimByServer[server], fullSummary.debtByServer[server])}
-            fmt={fmt}
-          />
-        ))}
-      </section>
-
-      <section className="ipch-server-flow-grid" aria-label="server flow status">
-        {MAPLE_SERVERS.map(server => (
-          <ServerFlowCard
-            key={server}
-            t={t}
-            server={server}
-            entries={entries}
-            weekStart={weekStart}
-            summary={fullSummary}
-            fmt={fmt}
-          />
-        ))}
-      </section>
-
-      </div>
-      <section className="ipch-main-grid ipch-simple-grid">
-        {CHALLENGERS_ENABLED && (<article className="ipch-panel ipch-fund-panel">
-          <h2>{t.dashboard.keyStatus}</h2>
-          <div className="ipch-fund-list">
-            {MAPLE_SERVERS.map(server => (
-              <div key={server} className="ipch-server-mini-group">
-                <span>{getMapleServerLabel(t, server)}</span>
-                <FundRow icon={<CircleDollarSign size={18} />} label={t.dashboard.bossTotal} value={fmt(fullSummary.bossIncomeByServer[server] ?? 0)} tone="danger" />
-                <FundRow icon={<WalletCards size={18} />} label={t.dashboard.bossCostTotal} value={fmt(fullSummary.bossCostByServer[server] ?? 0)} tone="good" />
-                <FundRow icon={<ReceiptText size={18} />} label={t.server.fee} value={fmt(fullSummary.transferFeeByServer[server] ?? 0)} tone="accent" />
-                <FundRow icon={<Landmark size={18} />} label={t.dashboard.girlfriendContribution} value={fmt(sumContribution(entries, server))} tone="good" />
-              </div>
-            ))}
-          </div>
-        </article>)}
-
-        <article className="ipch-panel ipch-chart-panel">
-          <div className="ipch-panel-head">
-            <div>
-              <h2>{t.dashboard.thisWeekNet}</h2>
-              <strong>{fmt(selectedWeekNet)}</strong>
-            </div>
-            <span className="count-pill">{selectedServerName}</span>
-          </div>
-          <WeekBars days={weekDays} fmt={fmt} t={t} />
-          <div className="ipch-note-line">
-            <img src="/assets/ipch/mascot-small.png" alt="" />
-            <span>{t.dashboard.weeklyNote}</span>
-          </div>
-        </article>
-
-        <article className="ipch-panel ipch-fund-panel">
-          <h2>{t.dashboard.cashStatus}</h2>
-          <div className="ipch-fund-list">
-            <FundRow icon={<CircleDollarSign size={18} />} label={t.finance.cashWon} value={cashFmt(cashSummary.ownerBalances.aya.KRW, 'KRW')} tone="danger" />
-            <FundRow icon={<JapaneseYen size={18} />} label={t.finance.cashYen} value={cashFmt(cashSummary.ownerBalances.aya.JPY, 'JPY')} tone="accent" />
-            <FundRow icon={<CircleDollarSign size={18} />} label={t.finance.oppaCashWon} value={cashFmt(cashSummary.ownerBalances.oppa.KRW, 'KRW')} tone="danger" />
-            <FundRow icon={<JapaneseYen size={18} />} label={t.finance.oppaCashYen} value={cashFmt(cashSummary.ownerBalances.oppa.JPY, 'JPY')} tone="accent" />
-          </div>
-        </article>
-      </section>
-
-      <section className="records-panel ipch-records-panel">
-        <div className="section-heading">
-          <h2>{t.dashboard.recentRecords}</h2>
-          <button className="icon-text-button" type="button" onClick={onLedger}>
-            {t.dashboard.viewAll}
-          </button>
+      {homeStyle.classic ? <>
+        <div className={CHALLENGERS_ENABLED ? 'screen-stack' : 'world-overview'}>
+          {wallets}
+          {flows}
         </div>
-
-        {loading ? (
-          <div className="empty-state">{t.dashboard.loading}</div>
-        ) : displayedRecentEntries.length === 0 ? (
-          <div className="empty-state">{t.dashboard.noRecord}</div>
-        ) : (
-          <div className="ipch-transaction-table">
-            <div className="ipch-transaction-head">
-              <span>{t.dashboard.dateLabel}</span>
-              <span>{t.dashboard.typeLabel}</span>
-              <span>{t.dashboard.detailLabel}</span>
-              <span>{t.dashboard.amountLabel}</span>
-            </div>
-            {displayedRecentEntries.slice(0, 5).map(entry => (
-              <button
-                key={entry.id}
-                className="ipch-transaction-row"
-                type="button"
-                onClick={() => onEdit(entry)}
-              >
-                <span>{entry.occurred_on}</span>
-                <span className={`ipch-entry-chip ${entry.entry_type}`}>{ledgerLabel(entry, t)}</span>
-                <span>{ledgerNote(entry, t) || entry.boss_name || '-'}</span>
-                <strong>{fmt(Number(entry.amount_meso))}</strong>
-              </button>
-            ))}
-          </div>
-        )}
-      </section>
+        <section className="ipch-main-grid ipch-simple-grid">
+          {CHALLENGERS_ENABLED && core}
+          {weekly}
+          {cash}
+        </section>
+        {recent}
+      </> : <>
+        {wallets}
+        <HomeSales t={t} summary={fullSummary} open={onSales} />
+        <div className="peach-middle">{recent}{cash}</div>
+        <div className="peach-bottom">{CHALLENGERS_ENABLED && core}{weekly}</div>
+        {flows}
+      </>}
     </div>
   )
 }
